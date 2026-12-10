@@ -1,0 +1,256 @@
+@import "tailwindcss";
+@import url('https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,800;6..96,900&family=Cinzel:wght@800;900&family=Playfair+Display:wght@800;900&display=swap');
+@source "../**/*.{js,ts,jsx,tsx,mdx}";
+
+/* Druk Font Family */
+@font-face {
+  font-family: 'Druk Wide';
+  src: url('/fonts/druk/DrukWide-Super-Trial.otf') format('opentype');
+  font-weight: 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Druk Wide';
+  src: url('/fonts/druk/DrukWide-Heavy-Trial.otf') format('opentype');
+  font-weight: 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Druk Wide';
+  src: url('/fonts/druk/DrukWide-Bold-Trial.otf') format('opentype');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Druk Wide';
+  src: url('/fonts/druk/DrukWide-Medium-Trial.otf') format('opentype');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Druk Text Wide';
+  src: url('/fonts/druk/DrukTextWide-Bold-Trial.otf') format('opentype');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Druk Text Wide';
+  src: url('/fonts/druk/DrukTextWide-Medium-Trial.otf') format('opentype');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Druk';
+  src: url('/fonts/druk/Druk-Super-Trial.otf') format('opentype');
+  font-weight: 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Druk';
+  src: url('/fonts/druk/Druk-Heavy-Trial.otf') format('opentype');
+  font-weight: 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --color-brown: #3B2418;
+  --color-cream: #F2E8DA;
+  --color-cream-light: #FAF5EE;
+  --color-baby-blue: #8EC5FF;
+  --color-baby-blue-hover: #7AB4F2;
+
+  --background: #F2E8DA;
+  --foreground: #3B2418;
+
+  --font-druk-wide: 'Druk Wide', Impact, 'Arial Black', sans-serif;
+  --font-druk: 'Druk', Impact, 'Arial Black', sans-serif;
+}
+
+body {
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  overflow-x: hidden;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+.font-luxury-brand {
+  font-family: 'Playfair Display', 'Bodoni Moda', 'Cinzel', Didot, 'Bodoni MT', Georgia, serif;
+  letter-spacing: 0.14em;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
+.font-druk-wide {
+  font-family: var(--font-druk-wide);
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
+.font-druk-text-wide {
+  font-family: 'Druk Text Wide', 'Druk Wide', Impact, sans-serif;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.font-druk {
+  font-family: var(--font-druk);
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
+@keyframes hero-float {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-9px) rotate(0.4deg);
+  }
+}
+
+.animate-hero-float {
+  animation: hero-float 5.5s ease-in-out infinite;
+}
+
+/* Jiggly / Liquid Jelly Bottom Nav Animations */
+@keyframes jelly-spring {
+  0% {
+    transform: scale(1, 1);
+  }
+  25% {
+    transform: scale(1.15, 0.85);
+  }
+  50% {
+    transform: scale(0.92, 1.08);
+  }
+  75% {
+    transform: scale(1.05, 0.96);
+  }
+  100% {
+    transform: scale(1, 1);
+  }
+}
+
+@keyframes icon-jiggle {
+  0% {
+    transform: scale(1) translateY(0);
+  }
+  30% {
+    transform: scale(1.24) translateY(-2px) rotate(-4deg);
+  }
+  60% {
+    transform: scale(0.95) translateY(0) rotate(2deg);
+  }
+  80% {
+    transform: scale(1.12) translateY(-1px) rotate(-1deg);
+  }
+  100% {
+    transform: scale(1.1) translateY(-1px) rotate(0deg);
+  }
+}
+
+.animate-jelly {
+  animation: jelly-spring 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.animate-icon-jiggle {
+  animation: icon-jiggle 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+/* Subtle Makers Ark Hero Animations */
+@keyframes hero-fade-up {
+  0% {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fabric-float {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+@keyframes sparkle-twinkle {
+  0%, 100% {
+    opacity: 0.55;
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+}
+
+.animate-hero-fade-up {
+  animation: hero-fade-up 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-fabric-float {
+  animation: fabric-float 6.5s ease-in-out infinite;
+}
+
+.animate-sparkle-twinkle {
+  animation: sparkle-twinkle 3.8s ease-in-out infinite;
+}
+
+@keyframes orbit-sway {
+  0%, 100% {
+    transform: rotate(-3deg) scale(0.985);
+  }
+  50% {
+    transform: rotate(3deg) scale(1.025);
+  }
+}
+
+@keyframes orbit-dash {
+  to {
+    stroke-dashoffset: -120;
+  }
+}
+
+.animate-orbit-sway {
+  animation: orbit-sway 8s ease-in-out infinite;
+}
+
+.animate-orbit-dash {
+  animation: orbit-dash 10s linear infinite;
+}
+
+@keyframes marquee {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-marquee {
+  animation: marquee 28s linear infinite;
+}
