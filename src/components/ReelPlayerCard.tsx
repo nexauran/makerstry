@@ -77,7 +77,7 @@ export default function ReelPlayerCard({ reel }: { reel: ReelItem }) {
         <iframe
           src={embedUrl}
           title={reel.title}
-          className="absolute -top-[19%] -left-[24%] w-[152%] h-[170%] border-0"
+          className="absolute -top-[78px] -left-[24%] w-[152%] h-[calc(100%+175px)] border-0"
           allowFullScreen
           allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share"
         />

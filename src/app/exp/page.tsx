@@ -89,7 +89,7 @@ function ReelEmbedCore({
         <iframe
           src={IG_EMBED_URL}
           title="Instagram Reel Preview"
-          className="absolute -top-[19%] -left-[24%] w-[152%] h-[170%] border-0"
+          className="absolute -top-[78px] -left-[24%] w-[152%] h-[calc(100%+175px)] border-0"
           allowFullScreen
           allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share"
         />

@@ -547,7 +547,7 @@ export default function Home() {
                         src={embedUrl}
                         title={reel.title}
                         loading="lazy"
-                        className="absolute -top-[19%] -left-[24%] w-[152%] h-[170%] border-0 pointer-events-none"
+                        className="absolute -top-[78px] -left-[24%] w-[152%] h-[calc(100%+175px)] border-0 pointer-events-none"
                         allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share"
                       />
                     ) : (
@@ -565,12 +565,12 @@ export default function Home() {
                       className="absolute inset-0 z-10"
                     />
 
-                    {/* Subtle bottom espresso gradient */}
+                    {/* Solid-bottom espresso gradient to cleanly mask Instagram footer */}
                     <div
-                      className="absolute inset-x-0 bottom-0 h-28 pointer-events-none z-10"
+                      className="absolute inset-x-0 bottom-0 h-32 sm:h-36 pointer-events-none z-10"
                       style={{
                         background:
-                          "linear-gradient(to top, rgba(59, 36, 24, 0.94) 15%, rgba(59, 36, 24, 0.55) 60%, transparent 100%)",
+                          "linear-gradient(to top, #3B2418 0%, #3B2418 48%, rgba(59, 36, 24, 0.88) 74%, transparent 100%)",
                       }}
                     />
 
