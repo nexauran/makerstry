@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import ExpProductCardStudio from "@/components/ExpProductCardStudio";
 import {
   ArrowUpRight,
   Bookmark,
@@ -88,7 +89,7 @@ function ReelEmbedCore({
         <iframe
           src={IG_EMBED_URL}
           title="Instagram Reel Preview"
-          className="absolute -top-[13%] -left-[24%] w-[152%] h-[160%] border-0"
+          className="absolute -top-[19%] -left-[24%] w-[152%] h-[170%] border-0"
           allowFullScreen
           allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share"
         />
@@ -605,6 +606,7 @@ function PlayerModelCard({
 }
 
 export default function ExpFiftyReelModelsPage() {
+  const [activeTab, setActiveTab] = useState<"cards" | "reels">("cards");
   const [liveIds, setLiveIds] = useState<number[]>([1]);
   const [likedIds, setLikedIds] = useState<number[]>([]);
 
@@ -624,42 +626,88 @@ export default function ExpFiftyReelModelsPage() {
   return (
     <div className="min-h-screen w-full bg-[#FBF8F4] py-8 sm:py-12 px-3 sm:px-6 md:px-10 text-[#3B2418]">
       <div className="max-w-7xl mx-auto">
-        <div className="mb-8 text-center">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#F2E8DA] border border-[#3B2418]/10 text-[11px] font-bold tracking-[0.22em] uppercase mb-2">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#8EC5FF]" />
-            <span>50 Reel Embed Models</span>
+        {/* Top Experiment Switcher */}
+        <div className="flex justify-center mb-8">
+          <div className="inline-flex items-center gap-1 p-1.5 rounded-full bg-[#F2E8DA] border border-[#3B2418]/10 shadow-sm">
+            <button
+              type="button"
+              onClick={() => setActiveTab("cards")}
+              className={`px-4 py-2 rounded-full text-xs font-extrabold uppercase tracking-wider transition-all cursor-pointer ${
+                activeTab === "cards"
+                  ? "bg-[#3B2418] text-white shadow-sm"
+                  : "text-[#3B2418]/75 hover:text-[#3B2418]"
+              }`}
+            >
+              Product Card Studio (A–Z)
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab("reels")}
+              className={`px-4 py-2 rounded-full text-xs font-extrabold uppercase tracking-wider transition-all cursor-pointer ${
+                activeTab === "reels"
+                  ? "bg-[#3B2418] text-white shadow-sm"
+                  : "text-[#3B2418]/75 hover:text-[#3B2418]"
+              }`}
+            >
+              50 Reel Embed Models
+            </button>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-black uppercase tracking-tight mb-2">
-            50 Instagram Reel{" "}
-            <span className="text-[#8EC5FF]">Player Models</span>
-          </h1>
-          <p className="text-xs sm:text-sm text-[#3B2418]/70 font-medium">
-            Model #01 is live-loaded. Click any other card (#02–#50) to load
-            the live Instagram Reel inside that frame.
-          </p>
         </div>
 
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
-          {PLAYER_MODELS.map((name, index) => {
-            const id = index + 1;
-            return (
-              <div key={id} className="flex flex-col">
-                <div className="mb-1.5 px-1 flex items-center justify-between text-[10px] sm:text-xs font-extrabold uppercase tracking-wider text-[#3B2418]/75">
-                  <span>#{String(id).padStart(2, "0")}</span>
-                  <span className="truncate ml-2">{name}</span>
-                </div>
-                <PlayerModelCard
-                  id={id}
-                  name={name}
-                  isLive={liveIds.includes(id)}
-                  liked={likedIds.includes(id)}
-                  onActivate={() => toggleLive(id)}
-                  onToggleLike={(e) => toggleLike(e, id)}
-                />
+        {activeTab === "cards" ? (
+          <div>
+            <div className="mb-8 text-center">
+              <h1 className="text-2xl sm:text-3xl font-black uppercase tracking-tight mb-2">
+                Product Card{" "}
+                <span className="text-[#8EC5FF]">UI Kit Studio</span>
+              </h1>
+              <p className="text-xs sm:text-sm text-[#3B2418]/70 font-medium">
+                Customize every detail A–Z: layout variants, theme colors,
+                typography, radii, shadows, and interactive controls.
+              </p>
+            </div>
+            <ExpProductCardStudio />
+          </div>
+        ) : (
+          <>
+            <div className="mb-8 text-center">
+              <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#F2E8DA] border border-[#3B2418]/10 text-[11px] font-bold tracking-[0.22em] uppercase mb-2">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#8EC5FF]" />
+                <span>50 Reel Embed Models</span>
               </div>
-            );
-          })}
-        </div>
+              <h1 className="text-2xl sm:text-3xl font-black uppercase tracking-tight mb-2">
+                50 Instagram Reel{" "}
+                <span className="text-[#8EC5FF]">Player Models</span>
+              </h1>
+              <p className="text-xs sm:text-sm text-[#3B2418]/70 font-medium">
+                Model #01 is live-loaded. Click any other card (#02–#50) to load
+                the live Instagram Reel inside that frame.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
+              {PLAYER_MODELS.map((name, index) => {
+                const id = index + 1;
+                return (
+                  <div key={id} className="flex flex-col">
+                    <div className="mb-1.5 px-1 flex items-center justify-between text-[10px] sm:text-xs font-extrabold uppercase tracking-wider text-[#3B2418]/75">
+                      <span>#{String(id).padStart(2, "0")}</span>
+                      <span className="truncate ml-2">{name}</span>
+                    </div>
+                    <PlayerModelCard
+                      id={id}
+                      name={name}
+                      isLive={liveIds.includes(id)}
+                      liked={likedIds.includes(id)}
+                      onActivate={() => toggleLive(id)}
+                      onToggleLike={(e) => toggleLike(e, id)}
+                    />
+                  </div>
+                );
+              })}
+            </div>
+          </>
+        )}
       </div>
     </div>
   );

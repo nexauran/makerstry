@@ -383,10 +383,6 @@ export default function Home() {
           {/* Section Header */}
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-5 mb-8 sm:mb-10">
             <div>
-              <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#F2E8DA] border border-[#3B2418]/10 text-[11px] font-bold tracking-[0.24em] uppercase text-[#3B2418] mb-3">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#8EC5FF]" />
-                <span>01 &bull; CREATIVE MARKETPLACE</span>
-              </div>
               <h2 className="text-2xl sm:text-3xl md:text-[2.5rem] font-black uppercase tracking-tight text-[#3B2418] leading-tight">
                 Curated Supplies &amp;{" "}
                 <span className="text-[#8EC5FF]">Kits.</span>
@@ -403,8 +399,8 @@ export default function Home() {
           </div>
 
           {/* Interactive Category Filter Pills */}
-          <div className="w-full overflow-x-auto no-scrollbar pb-2 mb-6 sm:mb-8">
-            <div className="inline-flex items-center gap-2 whitespace-nowrap">
+          <div className="-mx-4 px-4 sm:mx-0 sm:px-0 overflow-x-auto no-scrollbar snap-x snap-proximity scroll-pl-4 scroll-smooth py-3 mb-4 sm:mb-6 [mask-image:linear-gradient(to_right,black_0%,black_calc(100%-28px),transparent_100%)] sm:[mask-image:none]">
+            <div className="inline-flex items-center gap-1 sm:gap-1.5 p-1.5 rounded-full bg-[#F2E8DA]/70 border border-[#3B2418]/10 shadow-[inset_0_1px_2px_rgba(59,36,24,0.05)] backdrop-blur-sm whitespace-nowrap mr-4 sm:mr-0">
               {MARKETPLACE_CATEGORIES.map((category) => {
                 const isActive = activeCategory === category;
                 return (
@@ -412,13 +408,16 @@ export default function Home() {
                     key={category}
                     type="button"
                     onClick={() => setActiveCategory(category)}
-                    className={`px-4 py-2 rounded-full text-xs font-extrabold uppercase tracking-wider transition-all duration-200 cursor-pointer ${
+                    className={`snap-start inline-flex items-center gap-1.5 px-4 py-2 sm:px-5 sm:py-2 rounded-full text-[11px] sm:text-xs font-extrabold uppercase tracking-[0.13em] transition-all duration-250 cursor-pointer active:scale-95 ${
                       isActive
-                        ? "bg-[#3B2418] text-[#FFFFFF] shadow-sm"
-                        : "bg-[#F2E8DA] text-[#3B2418] border border-[#3B2418]/12 hover:bg-[#FFFFFF]"
+                        ? "bg-[#3B2418] text-[#FFFFFF] shadow-[0_4px_12px_rgba(59,36,24,0.22)]"
+                        : "text-[#3B2418]/70 hover:text-[#3B2418] hover:bg-[#FFFFFF]/85 hover:shadow-[0_2px_8px_rgba(59,36,24,0.06)]"
                     }`}
                   >
-                    {category}
+                    {isActive && (
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#8EC5FF] shrink-0" />
+                    )}
+                    <span>{category}</span>
                   </button>
                 );
               })}
@@ -510,10 +509,6 @@ export default function Home() {
           {/* Section Header */}
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-5 mb-8 sm:mb-10">
             <div>
-              <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#FBF8F4] border border-[#3B2418]/10 text-[11px] font-bold tracking-[0.24em] uppercase text-[#3B2418] mb-3">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#8EC5FF]" />
-                <span>02 &bull; IDEAS &amp; INSPIRATION</span>
-              </div>
               <h2 className="text-2xl sm:text-3xl md:text-[2.5rem] font-black uppercase tracking-tight text-[#3B2418] leading-tight">
                 Craft Stories &amp;{" "}
                 <span className="text-[#8EC5FF]">DIY Guides.</span>
@@ -552,7 +547,7 @@ export default function Home() {
                         src={embedUrl}
                         title={reel.title}
                         loading="lazy"
-                        className="absolute -top-[13%] -left-[24%] w-[152%] h-[160%] border-0 pointer-events-none"
+                        className="absolute -top-[19%] -left-[24%] w-[152%] h-[170%] border-0 pointer-events-none"
                         allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share"
                       />
                     ) : (
@@ -624,10 +619,6 @@ export default function Home() {
         <div className="max-w-6xl mx-auto">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-5 mb-8 sm:mb-10">
             <div>
-              <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#F2E8DA] border border-[#3B2418]/10 text-[11px] font-bold tracking-[0.24em] uppercase text-[#3B2418] mb-3">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#8EC5FF]" />
-                <span>03 &bull; THE STUDIO PROMISE</span>
-              </div>
               <h2 className="text-2xl sm:text-3xl md:text-[2.5rem] font-black uppercase tracking-tight text-[#3B2418] leading-tight">
                 Crafted for Every{" "}
                 <span className="text-[#8EC5FF]">Maker.</span>
