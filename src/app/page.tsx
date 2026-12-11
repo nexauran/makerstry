@@ -360,7 +360,7 @@ export default function Home() {
           </div>
 
           {/* Main Headline */}
-          <h2 className="mt-6 sm:mt-8 text-2xl md:text-3xl font-black uppercase tracking-tight text-[#3B2418] leading-tight">
+          <h2 className="mt-6 sm:mt-8 text-lg sm:text-xl md:text-2xl font-black uppercase tracking-tight text-[#3B2418] leading-tight">
             DISCOVER MORE. CREATE MORE.
           </h2>
 
