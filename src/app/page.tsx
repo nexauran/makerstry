@@ -25,8 +25,44 @@ import {
   PackageCheck,
   Palette,
   Play,
+  Sparkles,
   Truck,
 } from "lucide-react";
+
+const CURATED_IDEAS = [
+  {
+    id: 1,
+    tag: "Art & Painting",
+    title: "Gouache Botanical Study",
+    meta: "15 min · Beginner",
+    image: "/hero/hero-bg-1.jpg",
+    href: "/shop?category=Art+%26+Painting",
+  },
+  {
+    id: 2,
+    tag: "Frames & Decor",
+    title: "Gallery Wall Framing",
+    meta: "25 min · Home Decor",
+    image: "/hero/hero-bg-5.jpg",
+    href: "/shop?category=Frames+%26+Decor",
+  },
+  {
+    id: 3,
+    tag: "Gift Craft",
+    title: "Botanical Wax Seals",
+    meta: "10 min · Packaging",
+    image: "/hero/hero-bg-3.jpg",
+    href: "/shop?category=Gift+%26+Packaging",
+  },
+  {
+    id: 4,
+    tag: "Crochet & Yarn",
+    title: "Chunky Studio Tote",
+    meta: "45 min · Weekend DIY",
+    image: "/hero/hero-bg-8.jpg",
+    href: "/shop?category=Crochet+%26+Yarn",
+  },
+];
 
 export default function Home() {
   const [parallax, setParallax] = useState({ x: 0, y: 0 });
@@ -499,6 +535,76 @@ export default function Home() {
                 </div>
               );
             })}
+          </div>
+        </div>
+      </section>
+
+      {/* New Ideas & Moodboards Section */}
+      <section className="relative w-full bg-[#3B2418] text-[#F2E8DA] border-t border-[#3B2418]/10 py-16 sm:py-24 px-4 sm:px-6 md:px-10">
+        <div className="max-w-6xl mx-auto">
+          {/* Section Header */}
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-5 mb-8 sm:mb-10">
+            <div>
+              <h2 className="text-2xl sm:text-3xl md:text-[2.5rem] font-black uppercase tracking-tight text-white leading-tight">
+                Fresh Ideas &amp;{" "}
+                <span className="text-[#8EC5FF]">Moodboards.</span>
+              </h2>
+            </div>
+
+            <Link
+              href="/discover"
+              className="w-fit inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#F2E8DA] hover:bg-[#8EC5FF] text-[#3B2418] text-xs font-extrabold uppercase tracking-wider transition-all duration-200 shadow-sm group"
+            >
+              <span>Browse All Ideas</span>
+              <ArrowUpRight className="w-4 h-4 text-[#3B2418] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
+            </Link>
+          </div>
+
+          {/* 2-Per-Line Mobile / 4-Per-Line Desktop Ideas Grid */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
+            {CURATED_IDEAS.map((idea) => (
+              <Link
+                key={idea.id}
+                href={idea.href}
+                className="group relative w-full aspect-[4/5] overflow-hidden rounded-[24px] sm:rounded-[34px] border-[2px] border-white/15 bg-[#2A1910] shadow-[0_12px_28px_rgba(0,0,0,0.28)] hover:-translate-y-1.5 transition-all duration-300 block"
+              >
+                <img
+                  src={idea.image}
+                  alt={idea.title}
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                />
+
+                {/* Top Meta Pill */}
+                <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2 z-10">
+                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#3B2418]/85 backdrop-blur-md border border-white/15 text-[9px] sm:text-[10px] font-extrabold uppercase tracking-wider text-[#F2E8DA] truncate">
+                    <Sparkles className="w-2.5 h-2.5 text-[#8EC5FF] shrink-0" />
+                    <span className="truncate">{idea.tag}</span>
+                  </span>
+                </div>
+
+                {/* Bottom Espresso Gradient & Title */}
+                <div
+                  className="absolute inset-x-0 bottom-0 h-32 sm:h-36 pointer-events-none"
+                  style={{
+                    background:
+                      "linear-gradient(to top, rgba(31, 18, 11, 0.96) 15%, rgba(31, 18, 11, 0.65) 60%, transparent 100%)",
+                  }}
+                />
+                <div className="absolute inset-x-3.5 sm:inset-x-4 bottom-3.5 sm:bottom-4 z-10 flex items-end justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-[#8EC5FF] mb-0.5 truncate">
+                      {idea.meta}
+                    </p>
+                    <h3 className="text-xs sm:text-sm font-black leading-tight text-white line-clamp-2">
+                      {idea.title}
+                    </h3>
+                  </div>
+                  <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white/15 group-hover:bg-[#8EC5FF] text-white group-hover:text-[#3B2418] flex items-center justify-center shrink-0 transition-colors">
+                    <ArrowUpRight className="w-3.5 h-3.5" />
+                  </span>
+                </div>
+              </Link>
+            ))}
           </div>
         </div>
       </section>
