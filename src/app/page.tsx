@@ -459,8 +459,8 @@ export default function Home() {
           </div>
 
           {/* Interactive Indexed Collection Chips */}
-          <div className="-mx-4 px-4 sm:mx-0 sm:px-0 overflow-x-auto no-scrollbar snap-x snap-proximity scroll-pl-4 scroll-smooth py-2.5 mb-5 sm:mb-7 [mask-image:linear-gradient(to_right,black_0%,black_calc(100%-24px),transparent_100%)] sm:[mask-image:none]">
-            <div className="inline-flex items-center gap-2 sm:gap-2.5 whitespace-nowrap pr-6 sm:pr-0">
+          <div className="-mx-4 px-4 overflow-x-auto no-scrollbar snap-x snap-proximity scroll-pl-4 scroll-smooth py-6 -my-3.5 mb-5 sm:mb-7 [mask-image:linear-gradient(to_right,black_0%,black_calc(100%-24px),transparent_100%)] sm:[mask-image:none]">
+            <div className="inline-flex items-center gap-2 sm:gap-2.5 whitespace-nowrap pr-6 sm:pr-4">
               {MARKETPLACE_CATEGORIES.map((category, idx) => {
                 const count =
                   category === "All"
@@ -474,7 +474,7 @@ export default function Home() {
                     type="button"
                     onClick={() => setActiveCategory(category)}
                     className={`snap-start inline-flex items-center gap-2 px-3.5 py-2 sm:px-4 sm:py-2 rounded-full text-[11px] sm:text-xs font-extrabold uppercase tracking-[0.11em] transition-all duration-200 cursor-pointer active:scale-95 ${isActive
-                      ? "bg-[#3B2418] text-[#FFFFFF] border border-[#3B2418] shadow-[0_6px_16px_rgba(59,36,24,0.18)]"
+                      ? "bg-[#3B2418] text-[#FFFFFF] border border-[#3B2418] shadow-[0_4px_10px_rgba(59,36,24,0.16)]"
                       : "bg-[#FFFFFF] text-[#3B2418]/85 border border-[#3B2418]/12 hover:border-[#3B2418]/30 shadow-[0_2px_6px_rgba(59,36,24,0.04)]"
                       }`}
                   >
@@ -544,7 +544,7 @@ export default function Home() {
                         {product.category}
                       </div>
 
-                      <h3 className="text-xs sm:text-xl font-black tracking-wide uppercase leading-tight text-[#FFFFFF] line-clamp-2">
+                      <h3 className="text-[11px] sm:text-sm md:text-base font-black tracking-wide uppercase leading-tight text-[#FFFFFF] line-clamp-2">
                         {product.title}
                       </h3>
                     </div>
@@ -624,11 +624,10 @@ export default function Home() {
                 onClick={() => slideIdeas("left")}
                 disabled={!canScrollLeft}
                 aria-label="Slide ideas left"
-                className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full border border-white/20 flex items-center justify-center transition-all cursor-pointer ${
-                  canScrollLeft
-                    ? "bg-white/10 hover:bg-[#8EC5FF] text-white hover:text-[#3B2418] active:scale-95"
-                    : "bg-white/5 text-white/30 cursor-not-allowed"
-                }`}
+                className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full border border-white/20 flex items-center justify-center transition-all cursor-pointer ${canScrollLeft
+                  ? "bg-white/10 hover:bg-[#8EC5FF] text-white hover:text-[#3B2418] active:scale-95"
+                  : "bg-white/5 text-white/30 cursor-not-allowed"
+                  }`}
               >
                 <ChevronLeft className="w-4 h-4 sm:w-5 sm:h-5" />
               </button>
@@ -637,11 +636,10 @@ export default function Home() {
                 onClick={() => slideIdeas("right")}
                 disabled={!canScrollRight}
                 aria-label="Slide ideas right"
-                className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full border border-white/20 flex items-center justify-center transition-all cursor-pointer ${
-                  canScrollRight
-                    ? "bg-white/10 hover:bg-[#8EC5FF] text-white hover:text-[#3B2418] active:scale-95"
-                    : "bg-white/5 text-white/30 cursor-not-allowed"
-                }`}
+                className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full border border-white/20 flex items-center justify-center transition-all cursor-pointer ${canScrollRight
+                  ? "bg-white/10 hover:bg-[#8EC5FF] text-white hover:text-[#3B2418] active:scale-95"
+                  : "bg-white/5 text-white/30 cursor-not-allowed"
+                  }`}
               >
                 <ChevronRight className="w-4 h-4 sm:w-5 sm:h-5" />
               </button>
@@ -670,7 +668,7 @@ export default function Home() {
               }
               touchStartX.current = null;
             }}
-            className="-mx-4 px-4 sm:mx-0 sm:px-0 overflow-hidden py-5 [mask-image:linear-gradient(to_right,transparent,black_2%,black_98%,transparent)]"
+            className="-mx-4 px-4 sm:mx-0 sm:px-0 overflow-hidden py-10 -my-5 [mask-image:linear-gradient(to_right,transparent,black_2%,black_98%,transparent)]"
           >
             <div
               ref={ideasTrackRef}
@@ -689,11 +687,10 @@ export default function Home() {
                     className="group relative block shrink-0 w-[190px] sm:w-[235px]"
                   >
                     <div
-                      className={`absolute inset-0 rounded-[18px] transition-transform duration-300 ${
-                        isPinned
-                          ? "bg-[#8EC5FF] rotate-4 group-hover:rotate-6"
-                          : "bg-[#8EC5FF]/55 rotate-3 group-hover:rotate-6"
-                      }`}
+                      className={`absolute inset-0 rounded-[18px] transition-transform duration-300 ${isPinned
+                        ? "bg-[#8EC5FF] rotate-4 group-hover:rotate-6"
+                        : "bg-[#8EC5FF]/55 rotate-3 group-hover:rotate-6"
+                        }`}
                     />
                     <div className="absolute inset-0 rounded-[18px] bg-[#F2E8DA]/25 -rotate-2 group-hover:-rotate-4 transition-transform duration-300" />
                     <div className="relative bg-white rounded-[18px] p-2.5 shadow-[0_14px_30px_rgba(0,0,0,0.28)]">
@@ -707,16 +704,14 @@ export default function Home() {
                           type="button"
                           onClick={(e) => handleToggleIdeaPin(e, idea.id)}
                           aria-label={isPinned ? "Unpin idea" : "Pin idea"}
-                          className={`absolute top-2 right-2 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[9px] font-extrabold uppercase tracking-wider shadow-sm transition-all cursor-pointer z-10 ${
-                            isPinned
-                              ? "bg-[#8EC5FF] text-[#3B2418]"
-                              : "bg-[#3B2418]/85 hover:bg-[#8EC5FF] text-white hover:text-[#3B2418]"
-                          }`}
+                          className={`absolute top-2 right-2 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[9px] font-extrabold uppercase tracking-wider shadow-sm transition-all cursor-pointer z-10 ${isPinned
+                            ? "bg-[#8EC5FF] text-[#3B2418]"
+                            : "bg-[#3B2418]/85 hover:bg-[#8EC5FF] text-white hover:text-[#3B2418]"
+                            }`}
                         >
                           <Bookmark
-                            className={`w-2.5 h-2.5 ${
-                              isPinned ? "fill-[#3B2418]" : ""
-                            }`}
+                            className={`w-2.5 h-2.5 ${isPinned ? "fill-[#3B2418]" : ""
+                              }`}
                           />
                           <span>{isPinned ? "Pinned" : "Pin It"}</span>
                         </button>
@@ -743,7 +738,7 @@ export default function Home() {
           <div className="flex items-end justify-between gap-3 mb-6 sm:mb-10">
             <div className="min-w-0">
               <h2 className="text-xl sm:text-3xl md:text-[2.5rem] font-black uppercase tracking-tight text-[#3B2418] leading-[1.08]">
-                Creator{" "}
+                Maker{" "}
                 <span className="underline decoration-[#8EC5FF] decoration-[3px] sm:decoration-4 underline-offset-[5px]">
                   Spotlight.
                 </span>
@@ -837,74 +832,70 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Phase 3: The Studio Promise */}
-      <section className="relative w-full bg-[#FBF8F4] border-t border-[#3B2418]/10 py-16 sm:py-24 px-4 sm:px-6 md:px-10">
+      {/* Phase 3: The Studio Promise (#17 Studio Pass Perforated Tickets) */}
+      <section className="relative w-full bg-[#3B2418] border-t border-[#3B2418]/10 py-16 sm:py-24 px-4 sm:px-6 md:px-10">
         <div className="max-w-6xl mx-auto">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-5 mb-8 sm:mb-10">
-            <div>
-              <h2 className="text-2xl sm:text-3xl md:text-[2.5rem] font-black uppercase tracking-tight text-[#3B2418] leading-tight">
-                Crafted for Every{" "}
-                <span className="text-[#8EC5FF]">Maker.</span>
-              </h2>
-            </div>
+          <div className="flex items-end justify-between gap-3 mb-8 sm:mb-10 text-white">
+            <h2 className="text-xl sm:text-3xl md:text-[2.5rem] font-black uppercase tracking-tight leading-[1.08]">
+              Crafted for Every{" "}
+              <span className="text-[#8EC5FF]">Maker.</span>
+            </h2>
 
             <Link
               href="/about"
-              className="w-fit inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#3B2418] hover:bg-[#8EC5FF] text-[#FFFFFF] hover:text-[#3B2418] text-xs font-extrabold uppercase tracking-wider transition-all duration-200 shadow-sm group"
+              className="shrink-0 inline-flex items-center gap-1.5 px-4 py-2 sm:px-6 sm:py-3 rounded-full bg-[#F2E8DA] hover:bg-[#8EC5FF] text-[#3B2418] text-[11px] sm:text-xs font-extrabold uppercase tracking-wider transition-all duration-200 shadow-sm group"
             >
               <span>Our Story</span>
-              <ArrowUpRight className="w-4 h-4 text-[#8EC5FF] group-hover:text-[#3B2418] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
+              <ArrowUpRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#3B2418] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
             </Link>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            <div className="rounded-[28px] bg-white border border-[#3B2418]/10 p-6 sm:p-7 shadow-[0_10px_28px_rgba(59,36,24,0.06)]">
-              <div className="w-11 h-11 rounded-2xl bg-[#F2E8DA] text-[#3B2418] flex items-center justify-center mb-4">
-                <Palette className="w-5 h-5 text-[#2B7EA8]" />
+            {[
+              {
+                num: "01",
+                eyebrow: "Material Grade",
+                title: "Curated Studio Quality",
+                description:
+                  "Artist-grade matte pigments, 180 GSM archival paper, and hand-finished solid teak frames tested in our studio.",
+                Icon: Palette,
+              },
+              {
+                num: "02",
+                eyebrow: "Ready To Create",
+                title: "Guided DIY Experience",
+                description:
+                  "Every kit pairs with bite-sized studio reels and step-by-step guides so beginners can start creating right away.",
+                Icon: PackageCheck,
+              },
+              {
+                num: "03",
+                eyebrow: "Pan-India Dispatch",
+                title: "Safe & Free Over ₹999",
+                description:
+                  "Protective studio packaging designed for delicate frames, seals, and paper goods—delivered free across India above ₹999.",
+                Icon: Truck,
+              },
+            ].map(({ num, eyebrow, title, description, Icon }) => (
+              <div
+                key={num}
+                className="bg-[#FAF5EE] rounded-2xl overflow-hidden text-[#3B2418] shadow-[0_14px_32px_rgba(0,0,0,0.22)]"
+              >
+                <div className="px-5 py-3 border-b border-dashed border-[#3B2418]/25 flex items-center justify-between text-[10px] font-black uppercase tracking-wider">
+                  <span>PASS {num}</span>
+                  <span className="text-[#2B7EA8]">{eyebrow}</span>
+                </div>
+                <div className="p-5 sm:p-6 space-y-2.5">
+                  <Icon className="w-5 h-5 text-[#3B2418]" />
+                  <h3 className="text-base sm:text-lg font-black uppercase tracking-tight">
+                    {title}
+                  </h3>
+                  <p className="text-xs sm:text-sm text-[#3B2418]/75 leading-relaxed">
+                    {description}
+                  </p>
+                </div>
               </div>
-              <div className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-[#3B2418]/50 mb-1">
-                01 &middot; Material Grade
-              </div>
-              <h3 className="text-base sm:text-lg font-black uppercase tracking-tight text-[#3B2418] mb-2">
-                Curated Studio Quality
-              </h3>
-              <p className="text-xs sm:text-sm text-[#3B2418]/70 leading-relaxed">
-                Artist-grade matte pigments, 180 GSM archival paper, and
-                hand-finished solid teak frames tested in our studio.
-              </p>
-            </div>
-
-            <div className="rounded-[28px] bg-white border border-[#3B2418]/10 p-6 sm:p-7 shadow-[0_10px_28px_rgba(59,36,24,0.06)]">
-              <div className="w-11 h-11 rounded-2xl bg-[#F2E8DA] text-[#3B2418] flex items-center justify-center mb-4">
-                <PackageCheck className="w-5 h-5 text-[#2B7EA8]" />
-              </div>
-              <div className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-[#3B2418]/50 mb-1">
-                02 &middot; Ready To Create
-              </div>
-              <h3 className="text-base sm:text-lg font-black uppercase tracking-tight text-[#3B2418] mb-2">
-                Guided DIY Experience
-              </h3>
-              <p className="text-xs sm:text-sm text-[#3B2418]/70 leading-relaxed">
-                Every kit pairs with bite-sized studio reels and step-by-step
-                guides so beginners can start creating right away.
-              </p>
-            </div>
-
-            <div className="rounded-[28px] bg-white border border-[#3B2418]/10 p-6 sm:p-7 shadow-[0_10px_28px_rgba(59,36,24,0.06)]">
-              <div className="w-11 h-11 rounded-2xl bg-[#F2E8DA] text-[#3B2418] flex items-center justify-center mb-4">
-                <Truck className="w-5 h-5 text-[#2B7EA8]" />
-              </div>
-              <div className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-[#3B2418]/50 mb-1">
-                03 &middot; Pan-India Dispatch
-              </div>
-              <h3 className="text-base sm:text-lg font-black uppercase tracking-tight text-[#3B2418] mb-2">
-                Safe &amp; Free Over ₹999
-              </h3>
-              <p className="text-xs sm:text-sm text-[#3B2418]/70 leading-relaxed">
-                Protective studio packaging designed for delicate frames, seals,
-                and paper goods—delivered free across India above ₹999.
-              </p>
-            </div>
+            ))}
           </div>
         </div>
       </section>

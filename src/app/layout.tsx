@@ -1,6 +1,13 @@
 import type { Metadata } from "next";
+import { Montserrat } from "next/font/google";
 import BottomNav from "@/components/BottomNav";
 import "./globals.css";
+
+const montserrat = Montserrat({
+  subsets: ["latin"],
+  variable: "--font-fallback-sans",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: "MAKERS ARK | The Creative Ecosystem",
@@ -32,7 +39,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className="h-full antialiased" suppressHydrationWarning>
+    <html
+      lang="en"
+      className={`h-full antialiased ${montserrat.variable}`}
+      suppressHydrationWarning
+    >
       <body
         className="min-h-full flex flex-col bg-[#F2E8DA] text-[#3B2418] font-sans selection:bg-[#8EC5FF] selection:text-[#3B2418]"
         suppressHydrationWarning

@@ -4,916 +4,1082 @@ import React, { useState } from "react";
 import Link from "next/link";
 import {
   ArrowUpRight,
-  Bookmark,
-  Check,
-  Copy,
-  RotateCcw,
-  SlidersHorizontal,
+  CheckCircle2,
+  PackageCheck,
+  Palette,
+  Sparkles,
+  Truck,
 } from "lucide-react";
 
-type AspectMode = "4/5" | "1/1" | "3/4" | "16/10";
-type ShadowMode = "none" | "soft" | "medium" | "deep";
-
-type DeckConfig = {
-  // Section
-  sectionBg: string;
-  sectionRadius: number;
-  desktopCols: 2 | 3 | 4;
-  mobileCols: 1 | 2;
-  gridGap: number;
-  // Back Paper Layers
-  layerCount: 1 | 2 | 3;
-  layer1Color: string;
-  layer1Opacity: number;
-  layer1Rotate: number;
-  layer2Color: string;
-  layer2Opacity: number;
-  layer2Rotate: number;
-  layer3Color: string;
-  layer3Opacity: number;
-  layer3Rotate: number;
-  hoverFanExtra: number;
-  offsetX: number;
-  offsetY: number;
-  // Top Card
-  cardBg: string;
-  textColor: string;
-  tagColor: string;
-  cardRadius: number;
-  imageRadius: number;
-  cardPadding: number;
-  aspect: AspectMode;
-  borderWidth: number;
-  borderColor: string;
-  shadow: ShadowMode;
-  // Content & Accessories
-  showTag: boolean;
-  showTitle: boolean;
-  showMeta: boolean;
-  uppercaseTitle: boolean;
-  serifTitle: boolean;
-  showSaveBtn: boolean;
-  showArrow: boolean;
-  showPushpin: boolean;
-  showWashiTape: boolean;
-  showFolderTab: boolean;
-  showSwatchDots: boolean;
-};
-
-const DEFAULT_CONFIG: DeckConfig = {
-  sectionBg: "#F2E8DA",
-  sectionRadius: 28,
-  desktopCols: 4,
-  mobileCols: 2,
-  gridGap: 28,
-  layerCount: 2,
-  layer1Color: "#8EC5FF",
-  layer1Opacity: 50,
-  layer1Rotate: 3,
-  layer2Color: "#3B2418",
-  layer2Opacity: 18,
-  layer2Rotate: -2,
-  layer3Color: "#FFFFFF",
-  layer3Opacity: 70,
-  layer3Rotate: 5,
-  hoverFanExtra: 3,
-  offsetX: 0,
-  offsetY: 0,
-  cardBg: "#FFFFFF",
-  textColor: "#3B2418",
-  tagColor: "#2B7EA8",
-  cardRadius: 18,
-  imageRadius: 12,
-  cardPadding: 10,
-  aspect: "4/5",
-  borderWidth: 0,
-  borderColor: "#3B2418",
-  shadow: "medium",
-  showTag: true,
-  showTitle: true,
-  showMeta: false,
-  uppercaseTitle: false,
-  serifTitle: false,
-  showSaveBtn: false,
-  showArrow: false,
-  showPushpin: false,
-  showWashiTape: false,
-  showFolderTab: false,
-  showSwatchDots: false,
-};
-
-const PRESETS: { name: string; patch: Partial<DeckConfig> }[] = [
-  { name: "Classic Sky", patch: DEFAULT_CONFIG },
+const PILLARS = [
   {
-    name: "Obsidian Dark",
-    patch: {
-      sectionBg: "#18100C",
-      cardBg: "#261A14",
-      textColor: "#FFFFFF",
-      tagColor: "#8EC5FF",
-      layer1Color: "#8EC5FF",
-      layer1Opacity: 40,
-      layer2Color: "#F2E8DA",
-      layer2Opacity: 25,
-      borderWidth: 1,
-      borderColor: "#3D2B22",
-    },
-  },
-  {
-    name: "Editorial Pinboard",
-    patch: {
-      sectionBg: "#EFE6D8",
-      cardBg: "#FFFFFF",
-      textColor: "#3B2418",
-      tagColor: "#2B7EA8",
-      cardRadius: 4,
-      imageRadius: 2,
-      showPushpin: true,
-      showSaveBtn: true,
-      aspect: "1/1",
-    },
-  },
-  {
-    name: "3-Layer Bold",
-    patch: {
-      sectionBg: "#FAF5EE",
-      layerCount: 3,
-      layer1Color: "#8EC5FF",
-      layer1Opacity: 85,
-      layer1Rotate: 4,
-      layer2Color: "#3B2418",
-      layer2Opacity: 90,
-      layer2Rotate: -4,
-      layer3Color: "#F2E8DA",
-      layer3Opacity: 95,
-      layer3Rotate: 7,
-      showSwatchDots: true,
-      showArrow: true,
-    },
-  },
-];
-
-const CARDS_DATA = [
-  {
-    id: 1,
-    tag: "Art & Painting",
-    title: "Gouache Botanical Study",
-    meta: "15 min · Beginner",
+    num: "01",
+    eyebrow: "MATERIAL GRADE",
+    title: "CURATED STUDIO QUALITY",
+    description:
+      "Artist-grade matte pigments, 180 GSM archival paper, and hand-finished solid teak frames tested in our studio.",
     image: "/hero/hero-bg-1.jpg",
-    href: "/shop?category=Art+%26+Painting",
+    tag: "180 GSM · Solid Teak",
+    Icon: Palette,
   },
   {
-    id: 2,
-    tag: "Frames & Decor",
-    title: "Gallery Wall Framing",
-    meta: "25 min · Home Decor",
+    num: "02",
+    eyebrow: "READY TO CREATE",
+    title: "GUIDED DIY EXPERIENCE",
+    description:
+      "Every kit pairs with bite-sized studio reels and step-by-step guides so beginners can start creating right away.",
     image: "/hero/hero-bg-5.jpg",
-    href: "/shop?category=Frames+%26+Decor",
+    tag: "Reels + Step Guides",
+    Icon: PackageCheck,
   },
   {
-    id: 3,
-    tag: "Gift Craft",
-    title: "Botanical Wax Seals",
-    meta: "10 min · Packaging",
-    image: "/hero/hero-bg-3.jpg",
-    href: "/shop?category=Gift+%26+Packaging",
+    num: "03",
+    eyebrow: "PAN-INDIA DISPATCH",
+    title: "SAFE & FREE OVER ₹999",
+    description:
+      "Protective studio packaging designed for delicate frames, seals, and paper goods—delivered free across India above ₹999.",
+    image: "/hero/hero-bg-9.jpg",
+    tag: "Zero-Damage Packaging",
+    Icon: Truck,
   },
-  {
-    id: 4,
-    tag: "Crochet & Yarn",
-    title: "Chunky Studio Tote",
-    meta: "45 min · Weekend DIY",
-    image: "/hero/hero-bg-8.jpg",
-    href: "/shop?category=Crochet+%26+Yarn",
-  },
-];
+] as const;
+
+const MODEL_NAMES = [
+  { id: 1, name: "Linear Cursor-Spotlight Bento" },
+  { id: 2, name: "Apple Bento (2+1+Full Banner)" },
+  { id: 3, name: "Photo-Backed Hover Reveal" },
+  { id: 4, name: "Hover-Expand 3-Panel Accordion" },
+  { id: 5, name: "Stacked Paper Deck + Swatches" },
+  { id: 6, name: "Swiss Architectural Index Rows" },
+  { id: 7, name: "Interactive Live-Widget Pillars" },
+  { id: 8, name: "Sticky Header + Vertical Timeline" },
+  { id: 9, name: "Tilted Polaroid Pinboard" },
+  { id: 10, name: "Frosted Mesh Glassmorphic" },
+  { id: 11, name: "Zine Broadsheet Newsprint" },
+  { id: 12, name: "Tabbed Studio Photo Showcase" },
+  { id: 13, name: "Neo-Brutalist Hard-Shadow" },
+  { id: 14, name: "Archway Dome Photo Pillars" },
+  { id: 15, name: "Dual-Tone Overlapping Stage" },
+  { id: 16, name: "Giant Watermark Numbers" },
+  { id: 17, name: "Studio Pass Perforated Tickets" },
+  { id: 18, name: "Quiet Luxury Minimalist" },
+  { id: 19, name: "Full-Pill Horizontal Capsules" },
+  { id: 20, name: "Cinema Story-Bar Dark Trio" },
+] as const;
 
 export default function ExpPage() {
-  const [config, setConfig] = useState<DeckConfig>(DEFAULT_CONFIG);
-  const [savedIds, setSavedIds] = useState<number[]>([1]);
-  const [hoveredId, setHoveredId] = useState<number | null>(null);
-  const [copied, setCopied] = useState(false);
+  const [selectedModel, setSelectedModel] = useState<number | "all">("all");
+  const [spotlightPos, setSpotlightPos] = useState<{
+    id: string;
+    x: number;
+    y: number;
+  } | null>(null);
+  const [expandedPanel, setExpandedPanel] = useState<string>("01");
+  const [activeTab, setActiveTab] = useState<string>("01");
+  const [selectedGsm, setSelectedGsm] = useState<string>("180 GSM");
 
-  const toggleSave = (e: React.MouseEvent, id: number) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setSavedIds((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
-    );
-  };
+  const StoryBtn = ({ dark = false }: { dark?: boolean }) => (
+    <Link
+      href="/about"
+      className={`shrink-0 inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full text-xs font-extrabold uppercase tracking-wider transition-all shadow-sm group ${
+        dark
+          ? "bg-[#F2E8DA] hover:bg-[#8EC5FF] text-[#3B2418]"
+          : "bg-[#3B2418] hover:bg-[#8EC5FF] text-white hover:text-[#3B2418]"
+      }`}
+    >
+      <span>Our Story</span>
+      <ArrowUpRight className="w-4 h-4 text-[#8EC5FF] group-hover:text-[#3B2418] transition-colors" />
+    </Link>
+  );
 
-  const copyJson = async () => {
-    try {
-      await navigator.clipboard.writeText(JSON.stringify(config, null, 2));
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-    } catch {
-      // ignore clipboard errors
-    }
-  };
-
-  const shadowCss =
-    config.shadow === "none"
-      ? "none"
-      : config.shadow === "soft"
-        ? "0 6px 16px rgba(59,36,24,0.08)"
-        : config.shadow === "medium"
-          ? "0 12px 26px rgba(59,36,24,0.14)"
-          : "0 22px 44px rgba(59,36,24,0.24)";
-
-  const aspectClass =
-    config.aspect === "4/5"
-      ? "aspect-[4/5]"
-      : config.aspect === "1/1"
-        ? "aspect-square"
-        : config.aspect === "3/4"
-          ? "aspect-[3/4]"
-          : "aspect-[16/10]";
-
-  const gridColsClass = `grid ${
-    config.mobileCols === 1 ? "grid-cols-1" : "grid-cols-2"
-  } ${
-    config.desktopCols === 2
-      ? "lg:grid-cols-2"
-      : config.desktopCols === 3
-        ? "lg:grid-cols-3"
-        : "lg:grid-cols-4"
-  }`;
-
-  return (
-    <div className="min-h-screen w-full bg-[#FBF8F4] py-8 sm:py-10 px-3 sm:px-6 md:px-10 text-[#3B2418]">
-      <div className="max-w-7xl mx-auto">
-        <div className="mb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-black uppercase tracking-tight">
-              Stacked Paper Deck{" "}
-              <span className="underline decoration-[#8EC5FF] decoration-4 underline-offset-4">
-                A–Z Studio.
-              </span>
-            </h1>
-            <p className="text-xs sm:text-sm text-[#3B2418]/65 mt-1">
-              Customize every layer, angle, color, geometry, and accessory of
-              the Stacked Paper Deck card.
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-1.5">
-            {PRESETS.map((p) => (
-              <button
-                key={p.name}
-                type="button"
-                onClick={() =>
-                  setConfig((c) => ({ ...c, ...p.patch }))
-                }
-                className="px-3 py-1.5 rounded-full bg-white border border-[#3B2418]/12 hover:border-[#3B2418] text-[11px] font-extrabold uppercase tracking-wider cursor-pointer transition-colors"
-              >
-                {p.name}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
-          {/* LEFT: Full A-Z Customizer */}
-          <aside className="xl:col-span-4 rounded-3xl bg-white border border-[#3B2418]/10 shadow-sm p-5 space-y-5 xl:sticky xl:top-6 max-h-[85vh] overflow-y-auto">
-            <div className="flex items-center justify-between pb-3 border-b border-[#3B2418]/10">
-              <div className="flex items-center gap-2">
-                <SlidersHorizontal className="w-4 h-4" />
-                <h2 className="text-xs font-black uppercase tracking-wider">
-                  A–Z Deck Controls
-                </h2>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={copyJson}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#F2E8DA] hover:bg-[#3B2418] hover:text-white text-[10px] font-extrabold uppercase cursor-pointer"
-                >
-                  {copied ? (
-                    <Check className="w-3 h-3" />
-                  ) : (
-                    <Copy className="w-3 h-3" />
-                  )}
-                  <span>{copied ? "Copied" : "JSON"}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setConfig(DEFAULT_CONFIG)}
-                  title="Reset"
-                  className="p-1.5 rounded-full bg-[#F2E8DA] hover:bg-[#3B2418] hover:text-white cursor-pointer"
-                >
-                  <RotateCcw className="w-3.5 h-3.5" />
-                </button>
-              </div>
+  const renderModel = (id: number) => {
+    switch (id) {
+      // 1. Linear Cursor-Spotlight Bento
+      case 1:
+        return (
+          <section className="bg-[#120D0A] text-white rounded-3xl p-6 sm:p-10">
+            <div className="flex items-end justify-between gap-4 mb-8">
+              <h2 className="text-2xl sm:text-3xl font-black uppercase tracking-tight">
+                Crafted for Every{" "}
+                <span className="text-[#8EC5FF]">Maker.</span>
+              </h2>
+              <StoryBtn dark />
             </div>
-
-            {/* Section & Grid */}
-            <div className="space-y-2.5">
-              <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#3B2418]/60">
-                Section &amp; Grid
-              </p>
-              <div className="grid grid-cols-4 gap-2">
-                <label className="flex flex-col gap-1 text-[10px] font-bold">
-                  Section
-                  <input
-                    type="color"
-                    value={config.sectionBg}
-                    onChange={(e) =>
-                      setConfig((c) => ({ ...c, sectionBg: e.target.value }))
-                    }
-                    className="w-full h-8 rounded-lg border border-[#3B2418]/15 cursor-pointer"
-                  />
-                </label>
-                <label className="flex flex-col gap-1 text-[10px] font-bold">
-                  Card Bg
-                  <input
-                    type="color"
-                    value={config.cardBg}
-                    onChange={(e) =>
-                      setConfig((c) => ({ ...c, cardBg: e.target.value }))
-                    }
-                    className="w-full h-8 rounded-lg border border-[#3B2418]/15 cursor-pointer"
-                  />
-                </label>
-                <label className="flex flex-col gap-1 text-[10px] font-bold">
-                  Text
-                  <input
-                    type="color"
-                    value={config.textColor}
-                    onChange={(e) =>
-                      setConfig((c) => ({ ...c, textColor: e.target.value }))
-                    }
-                    className="w-full h-8 rounded-lg border border-[#3B2418]/15 cursor-pointer"
-                  />
-                </label>
-                <label className="flex flex-col gap-1 text-[10px] font-bold">
-                  Tag
-                  <input
-                    type="color"
-                    value={config.tagColor}
-                    onChange={(e) =>
-                      setConfig((c) => ({ ...c, tagColor: e.target.value }))
-                    }
-                    className="w-full h-8 rounded-lg border border-[#3B2418]/15 cursor-pointer"
-                  />
-                </label>
-              </div>
-              <div className="grid grid-cols-3 gap-1">
-                {([2, 3, 4] as const).map((cols) => (
-                  <button
-                    key={cols}
-                    type="button"
-                    onClick={() =>
-                      setConfig((c) => ({ ...c, desktopCols: cols }))
-                    }
-                    className={`py-1.5 rounded-lg text-[10px] font-extrabold uppercase cursor-pointer ${
-                      config.desktopCols === cols
-                        ? "bg-[#3B2418] text-white"
-                        : "bg-[#F2E8DA]/70 text-[#3B2418]"
-                    }`}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
+              {PILLARS.map(({ num, eyebrow, title, description, tag, Icon }) => {
+                const isHover = spotlightPos?.id === num;
+                return (
+                  <div
+                    key={num}
+                    onMouseMove={(e) => {
+                      const rect = e.currentTarget.getBoundingClientRect();
+                      setSpotlightPos({
+                        id: num,
+                        x: e.clientX - rect.left,
+                        y: e.clientY - rect.top,
+                      });
+                    }}
+                    onMouseLeave={() => setSpotlightPos(null)}
+                    className="relative overflow-hidden rounded-3xl bg-[#1D1510] border border-white/10 p-6 space-y-4 transition-colors hover:border-[#8EC5FF]/40"
                   >
-                    {cols} Cols
-                  </button>
-                ))}
-              </div>
-              <div>
-                <div className="flex justify-between text-[10px] font-bold mb-1">
-                  <span>Grid Gap</span>
-                  <span>{config.gridGap}px</span>
+                    {isHover && spotlightPos && (
+                      <div
+                        className="pointer-events-none absolute -inset-px transition-opacity duration-300"
+                        style={{
+                          background: `radial-gradient(280px circle at ${spotlightPos.x}px ${spotlightPos.y}px, rgba(142,197,255,0.18), transparent 70%)`,
+                        }}
+                      />
+                    )}
+                    <div className="relative z-10 flex items-center justify-between">
+                      <div className="w-10 h-10 rounded-xl bg-[#8EC5FF]/15 border border-[#8EC5FF]/30 text-[#8EC5FF] flex items-center justify-center">
+                        <Icon className="w-5 h-5" />
+                      </div>
+                      <span className="px-2.5 py-1 rounded-full bg-white/5 border border-white/10 text-[10px] font-bold text-[#F2E8DA]/75">
+                        {tag}
+                      </span>
+                    </div>
+                    <div className="relative z-10">
+                      <p className="text-[10px] font-bold tracking-[0.2em] uppercase text-[#8EC5FF]">
+                        {num} &bull; {eyebrow}
+                      </p>
+                      <h3 className="text-base font-black uppercase mt-1">
+                        {title}
+                      </h3>
+                      <p className="text-xs sm:text-sm text-[#F2E8DA]/70 mt-2 leading-relaxed">
+                        {description}
+                      </p>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        );
+
+      // 2. Apple Bento (2-Col Hero + 1-Col + Full-Width Dispatch Banner)
+      case 2: {
+        const [p1, p2, p3] = PILLARS;
+        const Icon1 = p1.Icon;
+        const Icon2 = p2.Icon;
+        const Icon3 = p3.Icon;
+        return (
+          <section className="bg-[#FBF8F4] rounded-3xl border border-[#3B2418]/10 p-6 sm:p-10">
+            <div className="flex items-end justify-between gap-4 mb-6">
+              <h2 className="text-2xl sm:text-3xl font-black uppercase tracking-tight">
+                Crafted for Every{" "}
+                <span className="text-[#8EC5FF]">Maker.</span>
+              </h2>
+              <StoryBtn />
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
+              <div className="md:col-span-2 rounded-3xl bg-white border border-[#3B2418]/8 p-6 sm:p-7 flex flex-col sm:flex-row gap-5 items-center shadow-xs">
+                <div className="flex-1 space-y-2.5">
+                  <div className="w-10 h-10 rounded-xl bg-[#F2E8DA] text-[#2B7EA8] flex items-center justify-center">
+                    <Icon1 className="w-5 h-5" />
+                  </div>
+                  <p className="text-[10px] font-bold tracking-[0.2em] uppercase text-[#3B2418]/50">
+                    {p1.num} &bull; {p1.eyebrow}
+                  </p>
+                  <h3 className="text-lg font-black uppercase">{p1.title}</h3>
+                  <p className="text-xs sm:text-sm text-[#3B2418]/70 leading-relaxed">
+                    {p1.description}
+                  </p>
                 </div>
-                <input
-                  type="range"
-                  min={12}
-                  max={44}
-                  value={config.gridGap}
-                  onChange={(e) =>
-                    setConfig((c) => ({
-                      ...c,
-                      gridGap: Number(e.target.value),
-                    }))
-                  }
-                  className="w-full accent-[#3B2418]"
+                <img
+                  src={p1.image}
+                  alt={p1.title}
+                  className="w-full sm:w-44 aspect-square rounded-2xl object-cover shrink-0"
                 />
               </div>
-            </div>
 
-            {/* Back Paper Layers */}
-            <div className="space-y-2.5 pt-2 border-t border-[#3B2418]/10">
-              <div className="flex items-center justify-between">
-                <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#3B2418]/60">
-                  Back Paper Layers
-                </p>
-                <div className="flex gap-1">
-                  {([1, 2, 3] as const).map((n) => (
+              <div className="rounded-3xl bg-[#3B2418] text-white p-6 flex flex-col justify-between">
+                <div className="w-10 h-10 rounded-xl bg-[#8EC5FF] text-[#3B2418] flex items-center justify-center mb-4">
+                  <Icon2 className="w-5 h-5" />
+                </div>
+                <div>
+                  <p className="text-[10px] font-bold tracking-[0.2em] uppercase text-[#8EC5FF]">
+                    {p2.num} &bull; {p2.eyebrow}
+                  </p>
+                  <h3 className="text-base font-black uppercase mt-1">
+                    {p2.title}
+                  </h3>
+                  <p className="text-xs text-[#F2E8DA]/75 mt-1.5 leading-relaxed">
+                    {p2.description}
+                  </p>
+                </div>
+              </div>
+
+              <div className="md:col-span-3 rounded-3xl bg-[#F2E8DA] border border-[#3B2418]/10 p-5 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                <div className="flex items-center gap-4">
+                  <div className="w-11 h-11 rounded-2xl bg-[#3B2418] text-[#8EC5FF] flex items-center justify-center shrink-0">
+                    <Icon3 className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <p className="text-[10px] font-bold tracking-[0.2em] uppercase text-[#3B2418]/55">
+                      {p3.num} &bull; {p3.eyebrow}
+                    </p>
+                    <h3 className="text-base font-black uppercase">
+                      {p3.title}
+                    </h3>
+                    <p className="text-xs text-[#3B2418]/75 mt-0.5">
+                      {p3.description}
+                    </p>
+                  </div>
+                </div>
+                <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white text-[10px] font-extrabold uppercase tracking-wider shrink-0">
+                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                  Free Over ₹999
+                </span>
+              </div>
+            </div>
+          </section>
+        );
+      }
+
+      // 3. Photo-Backed Hover Reveal
+      case 3:
+        return (
+          <section className="bg-[#3B2418] text-white rounded-3xl p-6 sm:p-10">
+            <div className="flex items-end justify-between gap-4 mb-8">
+              <h2 className="text-2xl sm:text-3xl font-black uppercase tracking-tight">
+                Crafted for Every{" "}
+                <span className="text-[#8EC5FF]">Maker.</span>
+              </h2>
+              <StoryBtn dark />
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+              {PILLARS.map(({ num, eyebrow, title, description, image, Icon }) => (
+                <div
+                  key={num}
+                  className="group relative aspect-[4/5] rounded-3xl overflow-hidden border border-white/15"
+                >
+                  <img
+                    src={image}
+                    alt={title}
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+                  />
+                  <div
+                    className="absolute inset-0"
+                    style={{
+                      background:
+                        "linear-gradient(to top, rgba(24,15,10,0.94) 15%, rgba(24,15,10,0.35) 55%, transparent 100%)",
+                    }}
+                  />
+                  <div className="absolute top-4 left-4 w-10 h-10 rounded-full bg-white/15 backdrop-blur-md border border-white/25 flex items-center justify-center">
+                    <Icon className="w-5 h-5 text-[#8EC5FF]" />
+                  </div>
+                  <div className="absolute inset-x-5 bottom-5">
+                    <p className="text-[10px] font-bold tracking-[0.2em] uppercase text-[#8EC5FF]">
+                      {num} &bull; {eyebrow}
+                    </p>
+                    <h3 className="text-base font-black uppercase mt-1">
+                      {title}
+                    </h3>
+                    <p className="text-xs text-[#F2E8DA]/80 mt-1.5 leading-relaxed">
+                      {description}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        );
+
+      // 4. Hover-Expand 3-Panel Accordion
+      case 4:
+        return (
+          <section className="bg-white rounded-3xl border border-[#3B2418]/10 p-6 sm:p-10">
+            <div className="flex items-end justify-between gap-4 mb-6">
+              <h2 className="text-2xl sm:text-3xl font-black uppercase tracking-tight">
+                Crafted for Every{" "}
+                <span className="text-[#8EC5FF]">Maker.</span>
+              </h2>
+              <StoryBtn />
+            </div>
+            <div className="flex flex-col md:flex-row gap-3.5 h-auto md:h-[300px]">
+              {PILLARS.map(({ num, eyebrow, title, description, image, Icon }) => {
+                const open = expandedPanel === num;
+                return (
+                  <div
+                    key={num}
+                    onMouseEnter={() => setExpandedPanel(num)}
+                    onClick={() => setExpandedPanel(num)}
+                    className={`relative rounded-3xl overflow-hidden cursor-pointer transition-all duration-500 p-6 flex flex-col justify-between min-h-[160px] md:min-h-0 ${
+                      open
+                        ? "md:flex-[2.2] bg-[#3B2418] text-white"
+                        : "md:flex-1 bg-[#F2E8DA] text-[#3B2418]"
+                    }`}
+                  >
+                    {open && (
+                      <img
+                        src={image}
+                        alt={title}
+                        className="absolute inset-0 w-full h-full object-cover opacity-20"
+                      />
+                    )}
+                    <div className="relative z-10 flex items-center justify-between">
+                      <Icon
+                        className={`w-6 h-6 ${
+                          open ? "text-[#8EC5FF]" : "text-[#3B2418]"
+                        }`}
+                      />
+                      <span className="text-xs font-black">{num}</span>
+                    </div>
+                    <div className="relative z-10">
+                      <p
+                        className={`text-[10px] font-bold uppercase tracking-[0.2em] ${
+                          open ? "text-[#8EC5FF]" : "text-[#3B2418]/55"
+                        }`}
+                      >
+                        {eyebrow}
+                      </p>
+                      <h3 className="text-base font-black uppercase mt-1">
+                        {title}
+                      </h3>
+                      {open && (
+                        <p className="text-xs sm:text-sm text-[#F2E8DA]/85 mt-2 max-w-md">
+                          {description}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        );
+
+      // 5. Stacked Paper Deck + Swatches
+      case 5:
+        return (
+          <section className="bg-[#F2E8DA]/70 rounded-3xl p-6 sm:p-10">
+            <div className="flex items-end justify-between gap-4 mb-8">
+              <h2 className="text-2xl sm:text-3xl font-black uppercase tracking-tight">
+                Crafted for Every{" "}
+                <span className="text-[#3B2418] underline decoration-[#8EC5FF] decoration-4">
+                  Maker.
+                </span>
+              </h2>
+              <StoryBtn />
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8">
+              {PILLARS.map(({ num, eyebrow, title, description, Icon }) => (
+                <div key={num} className="group relative">
+                  <div className="absolute inset-0 rounded-2xl bg-[#8EC5FF]/55 rotate-3 group-hover:rotate-5 transition-transform" />
+                  <div className="absolute inset-0 rounded-2xl bg-[#3B2418]/15 -rotate-2 group-hover:-rotate-4 transition-transform" />
+                  <div className="relative rounded-2xl bg-white p-6 shadow-md space-y-3">
+                    <div className="flex items-center justify-between">
+                      <Icon className="w-5 h-5 text-[#2B7EA8]" />
+                      <div className="flex gap-1">
+                        <span className="w-2.5 h-2.5 rounded-full bg-[#3B2418]" />
+                        <span className="w-2.5 h-2.5 rounded-full bg-[#8EC5FF]" />
+                        <span className="w-2.5 h-2.5 rounded-full bg-[#F2E8DA]" />
+                      </div>
+                    </div>
+                    <p className="text-[10px] font-bold tracking-[0.2em] uppercase text-[#3B2418]/50">
+                      {num} &bull; {eyebrow}
+                    </p>
+                    <h3 className="text-base font-black uppercase">{title}</h3>
+                    <p className="text-xs text-[#3B2418]/70 leading-relaxed">
+                      {description}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        );
+
+      // 6. Swiss Architectural Index Rows
+      case 6:
+        return (
+          <section className="bg-white rounded-3xl border border-[#3B2418]/12 p-6 sm:p-10">
+            <div className="flex items-end justify-between gap-4 pb-6 border-b border-[#3B2418]/15">
+              <h2 className="text-2xl sm:text-3xl font-black uppercase tracking-tight">
+                Crafted for Every{" "}
+                <span className="text-[#8EC5FF]">Maker.</span>
+              </h2>
+              <StoryBtn />
+            </div>
+            <div className="divide-y divide-[#3B2418]/12">
+              {PILLARS.map(({ num, eyebrow, title, description, image }) => (
+                <div
+                  key={num}
+                  className="py-5 grid grid-cols-1 md:grid-cols-12 gap-4 items-center group"
+                >
+                  <div className="md:col-span-2 flex items-center gap-3">
+                    <span className="text-sm font-black text-[#2B7EA8]">
+                      {num}
+                    </span>
+                    <span className="text-[10px] font-bold uppercase tracking-widest text-[#3B2418]/50">
+                      {eyebrow}
+                    </span>
+                  </div>
+                  <h3 className="md:col-span-4 text-base font-black uppercase">
+                    {title}
+                  </h3>
+                  <p className="md:col-span-4 text-xs sm:text-sm text-[#3B2418]/70">
+                    {description}
+                  </p>
+                  <div className="md:col-span-2 flex justify-end">
+                    <img
+                      src={image}
+                      alt={title}
+                      className="w-16 h-12 rounded-lg object-cover group-hover:scale-105 transition-transform"
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        );
+
+      // 7. Interactive Live-Widget Pillars
+      case 7:
+        return (
+          <section className="bg-[#FBF8F4] rounded-3xl border border-[#3B2418]/10 p-6 sm:p-10">
+            <div className="flex items-end justify-between gap-4 mb-8">
+              <h2 className="text-2xl sm:text-3xl font-black uppercase tracking-tight">
+                Crafted for Every{" "}
+                <span className="text-[#8EC5FF]">Maker.</span>
+              </h2>
+              <StoryBtn />
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+              {/* Widget 1: Paper GSM toggle */}
+              <div className="rounded-3xl bg-white p-6 border border-[#3B2418]/10 flex flex-col justify-between gap-4">
+                <div>
+                  <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#2B7EA8]">
+                    01 &bull; MATERIAL GRADE
+                  </p>
+                  <h3 className="text-base font-black uppercase mt-1">
+                    {PILLARS[0].title}
+                  </h3>
+                  <p className="text-xs text-[#3B2418]/70 mt-1.5">
+                    {PILLARS[0].description}
+                  </p>
+                </div>
+                <div className="p-2.5 rounded-2xl bg-[#FBF8F4] flex items-center gap-1.5">
+                  {["180 GSM", "300 GSM", "Solid Teak"].map((spec) => (
                     <button
-                      key={n}
+                      key={spec}
                       type="button"
-                      onClick={() =>
-                        setConfig((c) => ({ ...c, layerCount: n }))
-                      }
-                      className={`px-2 py-0.5 rounded-md text-[10px] font-extrabold cursor-pointer ${
-                        config.layerCount === n
+                      onClick={() => setSelectedGsm(spec)}
+                      className={`flex-1 py-1.5 rounded-xl text-[10px] font-extrabold uppercase cursor-pointer ${
+                        selectedGsm === spec
                           ? "bg-[#3B2418] text-white"
-                          : "bg-[#F2E8DA]"
+                          : "text-[#3B2418]/65"
                       }`}
                     >
-                      {n}L
+                      {spec}
                     </button>
                   ))}
                 </div>
               </div>
 
-              {/* Layer 1 */}
-              <div className="p-2.5 rounded-xl bg-[#FBF8F4] space-y-1.5">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[10px] font-extrabold">Layer 1</span>
-                  <input
-                    type="color"
-                    value={config.layer1Color}
-                    onChange={(e) =>
-                      setConfig((c) => ({ ...c, layer1Color: e.target.value }))
-                    }
-                    className="w-8 h-6 rounded border cursor-pointer"
-                  />
-                  <span className="text-[10px] font-bold">
-                    {config.layer1Rotate}° · {config.layer1Opacity}%
-                  </span>
+              {/* Widget 2: Mini 3-Step Checklist */}
+              <div className="rounded-3xl bg-white p-6 border border-[#3B2418]/10 flex flex-col justify-between gap-4">
+                <div>
+                  <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#2B7EA8]">
+                    02 &bull; READY TO CREATE
+                  </p>
+                  <h3 className="text-base font-black uppercase mt-1">
+                    {PILLARS[1].title}
+                  </h3>
+                  <p className="text-xs text-[#3B2418]/70 mt-1.5">
+                    {PILLARS[1].description}
+                  </p>
                 </div>
-                <input
-                  type="range"
-                  min={-12}
-                  max={12}
-                  value={config.layer1Rotate}
-                  onChange={(e) =>
-                    setConfig((c) => ({
-                      ...c,
-                      layer1Rotate: Number(e.target.value),
-                    }))
-                  }
-                  className="w-full accent-[#3B2418]"
-                />
-                <input
-                  type="range"
-                  min={10}
-                  max={100}
-                  value={config.layer1Opacity}
-                  onChange={(e) =>
-                    setConfig((c) => ({
-                      ...c,
-                      layer1Opacity: Number(e.target.value),
-                    }))
-                  }
-                  className="w-full accent-[#3B2418]"
-                />
+                <div className="flex items-center justify-between gap-2 p-2.5 rounded-2xl bg-[#FBF8F4] text-[10px] font-extrabold uppercase">
+                  {["Unbox", "Watch", "Create"].map((step) => (
+                    <span
+                      key={step}
+                      className="inline-flex items-center gap-1 text-[#3B2418]"
+                    >
+                      <CheckCircle2 className="w-3.5 h-3.5 text-[#2B7EA8]" />
+                      {step}
+                    </span>
+                  ))}
+                </div>
               </div>
 
-              {/* Layer 2 */}
-              {config.layerCount >= 2 && (
-                <div className="p-2.5 rounded-xl bg-[#FBF8F4] space-y-1.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[10px] font-extrabold">Layer 2</span>
-                    <input
-                      type="color"
-                      value={config.layer2Color}
-                      onChange={(e) =>
-                        setConfig((c) => ({
-                          ...c,
-                          layer2Color: e.target.value,
-                        }))
-                      }
-                      className="w-8 h-6 rounded border cursor-pointer"
-                    />
-                    <span className="text-[10px] font-bold">
-                      {config.layer2Rotate}° · {config.layer2Opacity}%
-                    </span>
-                  </div>
-                  <input
-                    type="range"
-                    min={-12}
-                    max={12}
-                    value={config.layer2Rotate}
-                    onChange={(e) =>
-                      setConfig((c) => ({
-                        ...c,
-                        layer2Rotate: Number(e.target.value),
-                      }))
-                    }
-                    className="w-full accent-[#3B2418]"
-                  />
-                  <input
-                    type="range"
-                    min={10}
-                    max={100}
-                    value={config.layer2Opacity}
-                    onChange={(e) =>
-                      setConfig((c) => ({
-                        ...c,
-                        layer2Opacity: Number(e.target.value),
-                      }))
-                    }
-                    className="w-full accent-[#3B2418]"
-                  />
-                </div>
-              )}
-
-              {/* Layer 3 */}
-              {config.layerCount === 3 && (
-                <div className="p-2.5 rounded-xl bg-[#FBF8F4] space-y-1.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[10px] font-extrabold">Layer 3</span>
-                    <input
-                      type="color"
-                      value={config.layer3Color}
-                      onChange={(e) =>
-                        setConfig((c) => ({
-                          ...c,
-                          layer3Color: e.target.value,
-                        }))
-                      }
-                      className="w-8 h-6 rounded border cursor-pointer"
-                    />
-                    <span className="text-[10px] font-bold">
-                      {config.layer3Rotate}°
-                    </span>
-                  </div>
-                  <input
-                    type="range"
-                    min={-12}
-                    max={12}
-                    value={config.layer3Rotate}
-                    onChange={(e) =>
-                      setConfig((c) => ({
-                        ...c,
-                        layer3Rotate: Number(e.target.value),
-                      }))
-                    }
-                    className="w-full accent-[#3B2418]"
-                  />
-                </div>
-              )}
-
-              <div className="grid grid-cols-2 gap-2">
+              {/* Widget 3: Free Shipping Meter */}
+              <div className="rounded-3xl bg-white p-6 border border-[#3B2418]/10 flex flex-col justify-between gap-4">
                 <div>
-                  <div className="flex justify-between text-[10px] font-bold">
-                    <span>Hover Fan</span>
-                    <span>+{config.hoverFanExtra}°</span>
-                  </div>
-                  <input
-                    type="range"
-                    min={0}
-                    max={8}
-                    value={config.hoverFanExtra}
-                    onChange={(e) =>
-                      setConfig((c) => ({
-                        ...c,
-                        hoverFanExtra: Number(e.target.value),
-                      }))
-                    }
-                    className="w-full accent-[#3B2418]"
-                  />
+                  <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#2B7EA8]">
+                    03 &bull; PAN-INDIA DISPATCH
+                  </p>
+                  <h3 className="text-base font-black uppercase mt-1">
+                    {PILLARS[2].title}
+                  </h3>
+                  <p className="text-xs text-[#3B2418]/70 mt-1.5">
+                    {PILLARS[2].description}
+                  </p>
                 </div>
-                <div>
-                  <div className="flex justify-between text-[10px] font-bold">
-                    <span>Z-Offset</span>
-                    <span>{config.offsetX}px</span>
+                <div className="p-3 rounded-2xl bg-[#FBF8F4] space-y-1.5">
+                  <div className="flex justify-between text-[10px] font-extrabold uppercase">
+                    <span>Free Shipping</span>
+                    <span className="text-[#2B7EA8]">₹999+</span>
                   </div>
-                  <input
-                    type="range"
-                    min={0}
-                    max={12}
-                    value={config.offsetX}
-                    onChange={(e) => {
-                      const val = Number(e.target.value);
-                      setConfig((c) => ({ ...c, offsetX: val, offsetY: val }));
-                    }}
-                    className="w-full accent-[#3B2418]"
-                  />
+                  <div className="h-1.5 w-full rounded-full bg-[#F2E8DA] overflow-hidden">
+                    <div className="h-full w-4/5 rounded-full bg-[#3B2418]" />
+                  </div>
                 </div>
               </div>
             </div>
+          </section>
+        );
 
-            {/* Card Geometry & Media */}
-            <div className="space-y-2.5 pt-2 border-t border-[#3B2418]/10">
-              <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#3B2418]/60">
-                Top Card Geometry
-              </p>
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <div className="flex justify-between text-[10px] font-bold">
-                    <span>Card Radius</span>
-                    <span>{config.cardRadius}px</span>
-                  </div>
-                  <input
-                    type="range"
-                    min={0}
-                    max={36}
-                    value={config.cardRadius}
-                    onChange={(e) =>
-                      setConfig((c) => ({
-                        ...c,
-                        cardRadius: Number(e.target.value),
-                      }))
-                    }
-                    className="w-full accent-[#3B2418]"
-                  />
-                </div>
-                <div>
-                  <div className="flex justify-between text-[10px] font-bold">
-                    <span>Padding</span>
-                    <span>{config.cardPadding}px</span>
-                  </div>
-                  <input
-                    type="range"
-                    min={4}
-                    max={20}
-                    value={config.cardPadding}
-                    onChange={(e) =>
-                      setConfig((c) => ({
-                        ...c,
-                        cardPadding: Number(e.target.value),
-                      }))
-                    }
-                    className="w-full accent-[#3B2418]"
-                  />
-                </div>
+      // 8. Sticky Header + Vertical Timeline
+      case 8:
+        return (
+          <section className="bg-white rounded-3xl border border-[#3B2418]/10 p-6 sm:p-10">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+              <div className="lg:col-span-5 space-y-4">
+                <h2 className="text-2xl sm:text-4xl font-black uppercase tracking-tight leading-tight">
+                  Crafted for Every{" "}
+                  <span className="text-[#8EC5FF]">Maker.</span>
+                </h2>
+                <p className="text-xs sm:text-sm text-[#3B2418]/65">
+                  From raw studio material testing to doorstep delivery across
+                  India.
+                </p>
+                <StoryBtn />
               </div>
-              <div className="grid grid-cols-4 gap-1">
-                {(["4/5", "1/1", "3/4", "16/10"] as AspectMode[]).map((ar) => (
+              <div className="lg:col-span-7 relative pl-6 border-l-2 border-[#F2E8DA] space-y-6">
+                {PILLARS.map(({ num, eyebrow, title, description, Icon }) => (
+                  <div key={num} className="relative">
+                    <span className="absolute -left-[35px] top-0 w-7 h-7 rounded-full bg-[#3B2418] text-[#8EC5FF] flex items-center justify-center">
+                      <Icon className="w-3.5 h-3.5" />
+                    </span>
+                    <p className="text-[10px] font-bold tracking-[0.2em] uppercase text-[#2B7EA8]">
+                      {num} &bull; {eyebrow}
+                    </p>
+                    <h3 className="text-base font-black uppercase mt-0.5">
+                      {title}
+                    </h3>
+                    <p className="text-xs sm:text-sm text-[#3B2418]/70 mt-1">
+                      {description}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+        );
+
+      // 9. Tilted Polaroid Pinboard
+      case 9:
+        return (
+          <section
+            className="rounded-3xl p-6 sm:p-10 border border-[#3B2418]/10"
+            style={{
+              backgroundColor: "#EFE6D8",
+              backgroundImage:
+                "radial-gradient(rgba(59,36,24,0.16) 1px, transparent 1px)",
+              backgroundSize: "16px 16px",
+            }}
+          >
+            <div className="flex items-end justify-between gap-4 mb-8">
+              <h2 className="text-2xl sm:text-3xl font-black uppercase tracking-tight">
+                Crafted for Every{" "}
+                <span className="text-[#3B2418]">Maker.</span>
+              </h2>
+              <StoryBtn />
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {PILLARS.map(({ num, eyebrow, title, description, Icon }, i) => (
+                <div
+                  key={num}
+                  className={`relative bg-white p-6 shadow-lg transition-transform hover:rotate-0 ${
+                    i === 0 ? "-rotate-1" : i === 1 ? "rotate-1" : "-rotate-1"
+                  }`}
+                >
+                  <span className="absolute -top-2 left-1/2 -translate-x-1/2 w-3.5 h-3.5 rounded-full bg-[#8EC5FF] border-2 border-[#3B2418]" />
+                  <Icon className="w-5 h-5 text-[#2B7EA8] mb-3" />
+                  <p className="text-[10px] font-bold tracking-[0.2em] uppercase text-[#3B2418]/50">
+                    {num} &bull; {eyebrow}
+                  </p>
+                  <h3 className="text-base font-black uppercase mt-1">
+                    {title}
+                  </h3>
+                  <p className="text-xs text-[#3B2418]/70 mt-2 leading-relaxed">
+                    {description}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </section>
+        );
+
+      // 10. Frosted Mesh Glassmorphic
+      case 10:
+        return (
+          <section className="bg-gradient-to-br from-[#8EC5FF]/30 via-[#FBF8F4] to-[#F2E8DA] rounded-3xl border border-white p-6 sm:p-10">
+            <div className="flex items-end justify-between gap-4 mb-8">
+              <h2 className="text-2xl sm:text-3xl font-black uppercase tracking-tight">
+                Crafted for Every{" "}
+                <span className="underline decoration-[#8EC5FF] decoration-4">
+                  Maker.
+                </span>
+              </h2>
+              <StoryBtn />
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+              {PILLARS.map(({ num, eyebrow, title, description, Icon }) => (
+                <div
+                  key={num}
+                  className="rounded-3xl bg-white/70 backdrop-blur-xl border border-white p-6 shadow-sm space-y-3"
+                >
+                  <div className="w-11 h-11 rounded-2xl bg-[#3B2418] text-[#8EC5FF] flex items-center justify-center">
+                    <Icon className="w-5 h-5" />
+                  </div>
+                  <p className="text-[10px] font-bold tracking-[0.2em] uppercase text-[#2B7EA8]">
+                    {num} &bull; {eyebrow}
+                  </p>
+                  <h3 className="text-base font-black uppercase">{title}</h3>
+                  <p className="text-xs sm:text-sm text-[#3B2418]/75">
+                    {description}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </section>
+        );
+
+      // 11. Zine Broadsheet Newsprint
+      case 11:
+        return (
+          <section className="bg-[#F6F0E6] border-y-2 border-[#3B2418] p-6 sm:p-10">
+            <div className="flex items-end justify-between gap-4 mb-8">
+              <h2 className="font-luxury-brand text-xl sm:text-3xl">
+                Crafted for Every Maker
+              </h2>
+              <StoryBtn />
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 divide-y md:divide-y-0 md:divide-x divide-[#3B2418]/20">
+              {PILLARS.map(({ num, eyebrow, title, description }) => (
+                <div
+                  key={num}
+                  className="pt-4 md:pt-0 md:pl-6 first:pl-0 space-y-2"
+                >
+                  <p className="text-[10px] font-bold tracking-[0.2em] uppercase text-[#3B2418]/55">
+                    {num} &bull; {eyebrow}
+                  </p>
+                  <h3 className="font-luxury-brand text-sm sm:text-base">
+                    {title}
+                  </h3>
+                  <p className="text-xs sm:text-sm text-[#3B2418]/75 leading-relaxed">
+                    {description}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </section>
+        );
+
+      // 12. Tabbed Studio Photo Showcase
+      case 12: {
+        const cur = PILLARS.find((p) => p.num === activeTab) ?? PILLARS[0];
+        const CurIcon = cur.Icon;
+        return (
+          <section className="bg-white rounded-3xl border border-[#3B2418]/10 p-6 sm:p-10">
+            <div className="flex items-end justify-between gap-4 mb-6">
+              <h2 className="text-2xl sm:text-3xl font-black uppercase tracking-tight">
+                Crafted for Every{" "}
+                <span className="text-[#8EC5FF]">Maker.</span>
+              </h2>
+              <StoryBtn />
+            </div>
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+              <div className="lg:col-span-5 flex flex-col gap-2.5">
+                {PILLARS.map((p) => (
                   <button
-                    key={ar}
+                    key={p.num}
                     type="button"
-                    onClick={() => setConfig((c) => ({ ...c, aspect: ar }))}
-                    className={`py-1.5 rounded-lg text-[10px] font-extrabold cursor-pointer ${
-                      config.aspect === ar
-                        ? "bg-[#3B2418] text-white"
-                        : "bg-[#F2E8DA]/70"
+                    onClick={() => setActiveTab(p.num)}
+                    className={`p-4 rounded-2xl text-left transition-all cursor-pointer border ${
+                      activeTab === p.num
+                        ? "bg-[#3B2418] text-white border-[#3B2418]"
+                        : "bg-[#FBF8F4] text-[#3B2418] border-[#3B2418]/10"
                     }`}
                   >
-                    {ar}
+                    <p
+                      className={`text-[10px] font-bold uppercase ${
+                        activeTab === p.num
+                          ? "text-[#8EC5FF]"
+                          : "text-[#3B2418]/50"
+                      }`}
+                    >
+                      {p.num} &bull; {p.eyebrow}
+                    </p>
+                    <p className="text-sm font-black uppercase mt-0.5">
+                      {p.title}
+                    </p>
                   </button>
                 ))}
               </div>
-              <div className="grid grid-cols-4 gap-1">
-                {(["none", "soft", "medium", "deep"] as ShadowMode[]).map(
-                  (sh) => (
-                    <button
-                      key={sh}
-                      type="button"
-                      onClick={() => setConfig((c) => ({ ...c, shadow: sh }))}
-                      className={`py-1.5 rounded-lg text-[10px] font-extrabold uppercase cursor-pointer ${
-                        config.shadow === sh
-                          ? "bg-[#3B2418] text-white"
-                          : "bg-[#F2E8DA]/70"
-                      }`}
-                    >
-                      {sh}
-                    </button>
-                  )
-                )}
+              <div className="lg:col-span-7 rounded-3xl bg-[#F2E8DA]/60 p-6 flex flex-col sm:flex-row items-center gap-6">
+                <img
+                  src={cur.image}
+                  alt={cur.title}
+                  className="w-full sm:w-52 aspect-square rounded-2xl object-cover shrink-0"
+                />
+                <div className="space-y-2.5">
+                  <CurIcon className="w-6 h-6 text-[#2B7EA8]" />
+                  <h3 className="text-lg font-black uppercase">{cur.title}</h3>
+                  <p className="text-xs sm:text-sm text-[#3B2418]/75 leading-relaxed">
+                    {cur.description}
+                  </p>
+                </div>
               </div>
             </div>
+          </section>
+        );
+      }
 
-            {/* Accessories & Typography */}
-            <div className="space-y-2 pt-2 border-t border-[#3B2418]/10">
-              <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#3B2418]/60">
-                Accessories &amp; Typography
-              </p>
-              <div className="grid grid-cols-2 gap-1.5 text-[11px] font-bold">
-                {(
-                  [
-                    ["showTag", "Category Tag"],
-                    ["showTitle", "Card Title"],
-                    ["showMeta", "Duration Meta"],
-                    ["uppercaseTitle", "ALL CAPS"],
-                    ["serifTitle", "Luxury Serif"],
-                    ["showSaveBtn", "Save Button"],
-                    ["showArrow", "Arrow Pill"],
-                    ["showPushpin", "Pushpin"],
-                    ["showWashiTape", "Washi Tape"],
-                    ["showFolderTab", "Folder Tab"],
-                    ["showSwatchDots", "Swatch Dots"],
-                  ] as [keyof DeckConfig, string][]
-                ).map(([key, label]) => (
-                  <label
-                    key={key}
-                    className="flex items-center gap-1.5 cursor-pointer select-none"
-                  >
-                    <input
-                      type="checkbox"
-                      checked={Boolean(config[key])}
-                      onChange={(e) =>
-                        setConfig((c) => ({ ...c, [key]: e.target.checked }))
-                      }
-                      className="accent-[#3B2418] w-3.5 h-3.5"
+      // 13. Neo-Brutalist Hard-Shadow
+      case 13:
+        return (
+          <section className="bg-[#FAF5EE] border-2 border-[#3B2418] p-6 sm:p-10">
+            <div className="flex items-end justify-between gap-4 pb-5 mb-6 border-b-2 border-[#3B2418]">
+              <h2 className="text-2xl sm:text-3xl font-black uppercase tracking-tight">
+                Crafted for Every{" "}
+                <span className="text-[#8EC5FF]">Maker.</span>
+              </h2>
+              <StoryBtn />
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+              {PILLARS.map(({ num, eyebrow, title, description, Icon }) => (
+                <div
+                  key={num}
+                  className="bg-white border-2 border-[#3B2418] p-5 shadow-[6px_6px_0_#8EC5FF] space-y-2.5"
+                >
+                  <div className="flex items-center justify-between">
+                    <Icon className="w-5 h-5" />
+                    <span className="px-2 py-0.5 bg-[#3B2418] text-white text-[10px] font-black">
+                      {num}
+                    </span>
+                  </div>
+                  <p className="text-[10px] font-black uppercase text-[#2B7EA8]">
+                    {eyebrow}
+                  </p>
+                  <h3 className="text-sm font-black uppercase">{title}</h3>
+                  <p className="text-xs text-[#3B2418]/75">{description}</p>
+                </div>
+              ))}
+            </div>
+          </section>
+        );
+
+      // 14. Archway Dome Photo Pillars
+      case 14:
+        return (
+          <section className="bg-[#FBF8F4] rounded-3xl border border-[#3B2418]/10 p-6 sm:p-10">
+            <div className="flex items-end justify-between gap-4 mb-8">
+              <h2 className="text-2xl sm:text-3xl font-black uppercase tracking-tight">
+                Crafted for Every{" "}
+                <span className="text-[#8EC5FF]">Maker.</span>
+              </h2>
+              <StoryBtn />
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {PILLARS.map(({ num, eyebrow, title, description, image }) => (
+                <div key={num} className="text-center space-y-3">
+                  <div className="w-full aspect-[4/3] rounded-t-full rounded-b-2xl overflow-hidden border-4 border-white shadow-md">
+                    <img
+                      src={image}
+                      alt={title}
+                      className="w-full h-full object-cover"
                     />
-                    <span>{label}</span>
-                  </label>
-                ))}
-              </div>
+                  </div>
+                  <p className="text-[10px] font-bold tracking-[0.2em] uppercase text-[#2B7EA8]">
+                    {num} &bull; {eyebrow}
+                  </p>
+                  <h3 className="text-base font-black uppercase">{title}</h3>
+                  <p className="text-xs text-[#3B2418]/70">{description}</p>
+                </div>
+              ))}
             </div>
-          </aside>
+          </section>
+        );
 
-          {/* RIGHT: Live Preview Canvas */}
-          <div className="xl:col-span-8">
-            <section
-              className="w-full p-6 sm:p-10 transition-all"
-              style={{
-                backgroundColor: config.sectionBg,
-                borderRadius: `${config.sectionRadius}px`,
-              }}
-            >
-              <div
-                className={gridColsClass}
-                style={{ gap: `${config.gridGap}px` }}
+      // 15. Dual-Tone Overlapping Stage
+      case 15:
+        return (
+          <section className="rounded-3xl overflow-hidden border border-[#3B2418]/10 bg-[#FBF8F4]">
+            <div className="bg-[#3B2418] text-white px-6 sm:px-10 pt-8 pb-16 flex items-end justify-between gap-4">
+              <h2 className="text-2xl sm:text-3xl font-black uppercase tracking-tight">
+                Crafted for Every{" "}
+                <span className="text-[#8EC5FF]">Maker.</span>
+              </h2>
+              <StoryBtn dark />
+            </div>
+            <div className="px-6 sm:px-10 -mt-10 pb-8 grid grid-cols-1 md:grid-cols-3 gap-5">
+              {PILLARS.map(({ num, eyebrow, title, description, Icon }) => (
+                <div
+                  key={num}
+                  className="rounded-3xl bg-white p-6 shadow-md border border-[#3B2418]/8 space-y-2.5"
+                >
+                  <Icon className="w-5 h-5 text-[#2B7EA8]" />
+                  <p className="text-[10px] font-bold tracking-[0.2em] uppercase text-[#3B2418]/50">
+                    {num} &bull; {eyebrow}
+                  </p>
+                  <h3 className="text-sm sm:text-base font-black uppercase">
+                    {title}
+                  </h3>
+                  <p className="text-xs text-[#3B2418]/70">{description}</p>
+                </div>
+              ))}
+            </div>
+          </section>
+        );
+
+      // 16. Giant Watermark Numbers
+      case 16:
+        return (
+          <section className="bg-[#FBF8F4] rounded-3xl border border-[#3B2418]/10 p-6 sm:p-10">
+            <div className="flex items-end justify-between gap-4 mb-8">
+              <h2 className="text-2xl sm:text-3xl font-black uppercase tracking-tight">
+                Crafted for Every{" "}
+                <span className="text-[#8EC5FF]">Maker.</span>
+              </h2>
+              <StoryBtn />
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+              {PILLARS.map(({ num, eyebrow, title, description, Icon }) => (
+                <div
+                  key={num}
+                  className="relative overflow-hidden rounded-3xl bg-white p-6 border border-[#3B2418]/10"
+                >
+                  <span className="absolute -top-4 right-3 text-8xl font-black text-[#F2E8DA] select-none pointer-events-none">
+                    {num}
+                  </span>
+                  <div className="relative z-10 space-y-3">
+                    <Icon className="w-6 h-6 text-[#2B7EA8]" />
+                    <p className="text-[10px] font-bold tracking-[0.2em] uppercase text-[#3B2418]/50">
+                      {eyebrow}
+                    </p>
+                    <h3 className="text-base font-black uppercase">{title}</h3>
+                    <p className="text-xs text-[#3B2418]/70">{description}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        );
+
+      // 17. Studio Pass Perforated Tickets
+      case 17:
+        return (
+          <section className="bg-[#3B2418] rounded-3xl p-6 sm:p-10">
+            <div className="flex items-end justify-between gap-4 mb-6 text-white">
+              <h2 className="text-2xl sm:text-3xl font-black uppercase tracking-tight">
+                Crafted for Every{" "}
+                <span className="text-[#8EC5FF]">Maker.</span>
+              </h2>
+              <StoryBtn dark />
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+              {PILLARS.map(({ num, eyebrow, title, description, Icon }) => (
+                <div
+                  key={num}
+                  className="bg-[#FAF5EE] rounded-2xl overflow-hidden text-[#3B2418]"
+                >
+                  <div className="px-5 py-3 border-b border-dashed border-[#3B2418]/25 flex items-center justify-between text-[10px] font-black uppercase">
+                    <span>PASS {num}</span>
+                    <span className="text-[#2B7EA8]">{eyebrow}</span>
+                  </div>
+                  <div className="p-5 space-y-2.5">
+                    <Icon className="w-5 h-5" />
+                    <h3 className="text-base font-black uppercase">{title}</h3>
+                    <p className="text-xs text-[#3B2418]/75">{description}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        );
+
+      // 18. Quiet Luxury Minimalist
+      case 18:
+        return (
+          <section className="bg-white rounded-3xl border border-[#3B2418]/8 p-6 sm:p-12">
+            <div className="flex items-end justify-between gap-4 mb-10">
+              <h2 className="text-2xl sm:text-3xl font-black uppercase tracking-tight">
+                Crafted for Every Maker.
+              </h2>
+              <Link
+                href="/about"
+                className="text-xs font-extrabold uppercase tracking-[0.16em] underline underline-offset-4"
               >
-                {CARDS_DATA.map((idea) => {
-                  const isHovered = hoveredId === idea.id;
-                  const isSaved = savedIds.includes(idea.id);
-                  const fan1 =
-                    config.layer1Rotate +
-                    (isHovered
-                      ? (config.layer1Rotate >= 0 ? 1 : -1) *
-                        config.hoverFanExtra
-                      : 0);
-                  const fan2 =
-                    config.layer2Rotate +
-                    (isHovered
-                      ? (config.layer2Rotate >= 0 ? 1 : -1) *
-                        config.hoverFanExtra
-                      : 0);
-                  const fan3 =
-                    config.layer3Rotate +
-                    (isHovered
-                      ? (config.layer3Rotate >= 0 ? 1 : -1) *
-                        config.hoverFanExtra
-                      : 0);
+                Our Story &rarr;
+              </Link>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+              {PILLARS.map(({ num, eyebrow, title, description }) => (
+                <div key={num} className="space-y-2.5">
+                  <div className="flex items-center gap-2">
+                    <span className="w-2 h-2 rounded-full bg-[#8EC5FF]" />
+                    <span className="text-[10px] font-bold tracking-[0.2em] uppercase text-[#3B2418]/50">
+                      {num} &bull; {eyebrow}
+                    </span>
+                  </div>
+                  <h3 className="text-base font-black uppercase">{title}</h3>
+                  <p className="text-xs sm:text-sm text-[#3B2418]/65 leading-relaxed">
+                    {description}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </section>
+        );
 
-                  return (
-                    <Link
-                      key={idea.id}
-                      href={idea.href}
-                      onMouseEnter={() => setHoveredId(idea.id)}
-                      onMouseLeave={() => setHoveredId(null)}
-                      className={`group relative block ${
-                        config.showFolderTab ? "mt-4" : ""
-                      }`}
-                    >
-                      {/* Optional Folder Tab */}
-                      {config.showFolderTab && (
-                        <div
-                          className="absolute -top-5 left-3 px-3 py-1 rounded-t-xl text-[9px] font-extrabold uppercase tracking-wider z-0"
-                          style={{
-                            backgroundColor: config.layer1Color,
-                            color: config.textColor,
-                          }}
-                        >
-                          {idea.tag}
-                        </div>
-                      )}
+      // 19. Full-Pill Horizontal Capsules
+      case 19:
+        return (
+          <section className="bg-[#F2E8DA]/55 rounded-3xl p-6 sm:p-10">
+            <div className="flex items-end justify-between gap-4 mb-6">
+              <h2 className="text-2xl sm:text-3xl font-black uppercase tracking-tight">
+                Crafted for Every{" "}
+                <span className="text-[#8EC5FF]">Maker.</span>
+              </h2>
+              <StoryBtn />
+            </div>
+            <div className="space-y-3">
+              {PILLARS.map(({ num, title, description, Icon }) => (
+                <div
+                  key={num}
+                  className="rounded-2xl sm:rounded-full bg-white border border-[#3B2418]/10 p-3.5 sm:px-6 sm:py-4 flex items-center gap-4 shadow-xs"
+                >
+                  <div className="w-11 h-11 rounded-full bg-[#3B2418] text-[#8EC5FF] flex items-center justify-center shrink-0">
+                    <Icon className="w-5 h-5" />
+                  </div>
+                  <div className="min-w-0">
+                    <h3 className="text-xs sm:text-sm font-black uppercase">
+                      {num} &middot; {title}
+                    </h3>
+                    <p className="text-xs text-[#3B2418]/65 line-clamp-2 sm:line-clamp-1">
+                      {description}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        );
 
-                      {/* Back Layer 3 */}
-                      {config.layerCount === 3 && (
-                        <div
-                          className="absolute inset-0 transition-transform duration-300"
-                          style={{
-                            backgroundColor: config.layer3Color,
-                            opacity: config.layer3Opacity / 100,
-                            borderRadius: `${config.cardRadius}px`,
-                            transform: `translate(${config.offsetX * 1.5}px, ${
-                              config.offsetY * 1.5
-                            }px) rotate(${fan3}deg)`,
-                          }}
-                        />
-                      )}
+      // 20. Cinema Story-Bar Dark Trio
+      case 20:
+      default:
+        return (
+          <section className="bg-[#14100D] text-white rounded-3xl p-6 sm:p-10">
+            <div className="flex items-end justify-between gap-4 mb-8">
+              <h2 className="text-2xl sm:text-3xl font-black uppercase tracking-tight">
+                Crafted for Every{" "}
+                <span className="text-[#8EC5FF]">Maker.</span>
+              </h2>
+              <StoryBtn dark />
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+              {PILLARS.map(({ num, eyebrow, title, description, image, Icon }) => (
+                <div
+                  key={num}
+                  className="relative aspect-[4/5] rounded-3xl overflow-hidden border border-white/15"
+                >
+                  <img
+                    src={image}
+                    alt={title}
+                    className="w-full h-full object-cover opacity-55"
+                  />
+                  <div className="absolute top-3 inset-x-3 flex gap-1">
+                    <span className="h-1 flex-1 rounded-full bg-[#8EC5FF]" />
+                    <span className="h-1 flex-1 rounded-full bg-white/30" />
+                    <span className="h-1 flex-1 rounded-full bg-white/30" />
+                  </div>
+                  <div
+                    className="absolute inset-0"
+                    style={{
+                      background:
+                        "linear-gradient(to top, rgba(20,16,13,0.96) 20%, transparent 70%)",
+                    }}
+                  />
+                  <div className="absolute inset-x-5 bottom-5 space-y-1.5">
+                    <Sparkles className="w-4 h-4 text-[#8EC5FF]" />
+                    <p className="text-[10px] font-bold tracking-[0.2em] uppercase text-[#8EC5FF]">
+                      {num} &bull; {eyebrow}
+                    </p>
+                    <h3 className="text-base font-black uppercase">{title}</h3>
+                    <p className="text-xs text-[#F2E8DA]/80">{description}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        );
+    }
+  };
 
-                      {/* Back Layer 1 */}
-                      <div
-                        className="absolute inset-0 transition-transform duration-300"
-                        style={{
-                          backgroundColor: config.layer1Color,
-                          opacity: config.layer1Opacity / 100,
-                          borderRadius: `${config.cardRadius}px`,
-                          transform: `translate(${config.offsetX}px, ${config.offsetY}px) rotate(${fan1}deg)`,
-                        }}
-                      />
+  const visible =
+    selectedModel === "all"
+      ? MODEL_NAMES
+      : MODEL_NAMES.filter((m) => m.id === selectedModel);
 
-                      {/* Back Layer 2 */}
-                      {config.layerCount >= 2 && (
-                        <div
-                          className="absolute inset-0 transition-transform duration-300"
-                          style={{
-                            backgroundColor: config.layer2Color,
-                            opacity: config.layer2Opacity / 100,
-                            borderRadius: `${config.cardRadius}px`,
-                            transform: `translate(${-config.offsetX * 0.5}px, ${
-                              config.offsetY * 0.5
-                            }px) rotate(${fan2}deg)`,
-                          }}
-                        />
-                      )}
+  return (
+    <div className="min-h-screen w-full bg-[#FBF8F4] py-8 sm:py-12 px-3 sm:px-6 md:px-10 text-[#3B2418]">
+      <div className="max-w-7xl mx-auto space-y-8">
+        <div className="text-center">
+          <h1 className="text-2xl sm:text-4xl font-black uppercase tracking-tight">
+            20 Variety Studio Promise{" "}
+            <span className="underline decoration-[#8EC5FF] decoration-4 underline-offset-4">
+              Designs.
+            </span>
+          </h1>
+          <p className="text-xs sm:text-sm text-[#3B2418]/65 mt-2">
+            Linear spotlight, Apple Bento, photo-backed hover reveals, live
+            widgets, Swiss index, timelines, and more.
+          </p>
+        </div>
 
-                      {/* Top Card */}
-                      <div
-                        className="relative transition-all duration-300"
-                        style={{
-                          backgroundColor: config.cardBg,
-                          color: config.textColor,
-                          borderRadius: `${config.cardRadius}px`,
-                          padding: `${config.cardPadding}px`,
-                          border:
-                            config.borderWidth > 0
-                              ? `${config.borderWidth}px solid ${config.borderColor}`
-                              : "none",
-                          boxShadow: shadowCss,
-                        }}
-                      >
-                        {/* Optional Pushpin */}
-                        {config.showPushpin && (
-                          <span className="absolute -top-2 left-1/2 -translate-x-1/2 w-3.5 h-3.5 rounded-full bg-[#3B2418] border-2 border-[#8EC5FF] z-20 shadow" />
-                        )}
-
-                        {/* Optional Washi Tape */}
-                        {config.showWashiTape && (
-                          <span className="absolute -top-2 -left-2 w-12 h-4 bg-[#8EC5FF]/80 -rotate-12 z-20 shadow-2xs" />
-                        )}
-
-                        <div
-                          className={`relative ${aspectClass} overflow-hidden mb-2.5`}
-                          style={{ borderRadius: `${config.imageRadius}px` }}
-                        >
-                          <img
-                            src={idea.image}
-                            alt={idea.title}
-                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                          />
-                          {config.showSaveBtn && (
-                            <button
-                              type="button"
-                              onClick={(e) => toggleSave(e, idea.id)}
-                              className={`absolute top-2 right-2 px-2.5 py-1 rounded-full text-[9px] font-extrabold uppercase flex items-center gap-1 cursor-pointer shadow ${
-                                isSaved
-                                  ? "bg-[#8EC5FF] text-[#3B2418]"
-                                  : "bg-[#3B2418]/85 text-white"
-                              }`}
-                            >
-                              <Bookmark
-                                className={`w-2.5 h-2.5 ${
-                                  isSaved ? "fill-[#3B2418]" : ""
-                                }`}
-                              />
-                              <span>{isSaved ? "Saved" : "Save"}</span>
-                            </button>
-                          )}
-                        </div>
-
-                        <div className="flex items-end justify-between gap-2 px-0.5">
-                          <div className="min-w-0">
-                            {config.showTag && (
-                              <p
-                                className="text-[9px] font-extrabold uppercase tracking-wider truncate"
-                                style={{ color: config.tagColor }}
-                              >
-                                {idea.tag}
-                              </p>
-                            )}
-                            {config.showTitle && (
-                              <h3
-                                className={`text-xs sm:text-sm font-black truncate mt-0.5 ${
-                                  config.uppercaseTitle ? "uppercase" : ""
-                                } ${
-                                  config.serifTitle ? "font-luxury-brand" : ""
-                                }`}
-                              >
-                                {idea.title}
-                              </h3>
-                            )}
-                            {config.showMeta && (
-                              <p className="text-[10px] opacity-65 mt-0.5 truncate">
-                                {idea.meta}
-                              </p>
-                            )}
-                          </div>
-
-                          {config.showSwatchDots && (
-                            <div className="flex items-center gap-1 shrink-0 pb-1">
-                              <span className="w-2 h-2 rounded-full bg-[#3B2418]" />
-                              <span className="w-2 h-2 rounded-full bg-[#8EC5FF]" />
-                              <span className="w-2 h-2 rounded-full bg-[#F2E8DA]" />
-                            </div>
-                          )}
-
-                          {config.showArrow && (
-                            <span className="w-7 h-7 rounded-full bg-[#3B2418] text-white flex items-center justify-center shrink-0">
-                              <ArrowUpRight className="w-3.5 h-3.5 text-[#8EC5FF]" />
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                    </Link>
-                  );
-                })}
-              </div>
-            </section>
+        <div className="-mx-3 px-3 sm:mx-0 sm:px-0 overflow-x-auto no-scrollbar py-1">
+          <div className="inline-flex items-center gap-1.5 p-1.5 rounded-full bg-[#F2E8DA] border border-[#3B2418]/10 whitespace-nowrap">
+            <button
+              type="button"
+              onClick={() => setSelectedModel("all")}
+              className={`px-3.5 py-1.5 rounded-full text-[11px] font-extrabold uppercase cursor-pointer ${
+                selectedModel === "all"
+                  ? "bg-[#3B2418] text-white"
+                  : "text-[#3B2418]/75 hover:bg-white/70"
+              }`}
+            >
+              All 20
+            </button>
+            {MODEL_NAMES.map((m) => (
+              <button
+                key={m.id}
+                type="button"
+                onClick={() => setSelectedModel(m.id)}
+                className={`px-3 py-1.5 rounded-full text-[11px] font-extrabold uppercase cursor-pointer ${
+                  selectedModel === m.id
+                    ? "bg-[#3B2418] text-white"
+                    : "text-[#3B2418]/75 hover:bg-white/70"
+                }`}
+              >
+                #{String(m.id).padStart(2, "0")}
+              </button>
+            ))}
           </div>
+        </div>
+
+        <div className="space-y-12">
+          {visible.map((m) => (
+            <div key={m.id} className="space-y-2.5">
+              <div className="px-2 text-xs font-extrabold uppercase tracking-[0.14em] text-[#3B2418]/70">
+                #{String(m.id).padStart(2, "0")} &mdash; {m.name}
+              </div>
+              {renderModel(m.id)}
+            </div>
+          ))}
         </div>
       </div>
     </div>

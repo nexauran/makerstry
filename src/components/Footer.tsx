@@ -17,7 +17,7 @@ export default function Footer() {
   };
 
   return (
-    <footer className="relative w-full overflow-hidden bg-[#3B2418] text-[#FBF8F4] pt-16 sm:pt-20 pb-28 lg:pb-12 px-4 sm:px-6 md:px-10">
+    <footer className="relative w-full overflow-hidden bg-[#3B2418] text-[#FBF8F4] border-t border-white/12 pt-16 sm:pt-20 pb-28 lg:pb-12 px-4 sm:px-6 md:px-10">
       {/* Subtle Ambient Glow */}
       <div
         className="absolute -top-32 right-0 w-96 h-96 rounded-full pointer-events-none opacity-15 blur-3xl"
@@ -78,7 +78,7 @@ export default function Footer() {
         {/* Main 4-Column Directory */}
         <div className="grid grid-cols-2 lg:grid-cols-12 gap-8 lg:gap-10 pb-12 border-b border-white/12">
           {/* Brand Column */}
-          <div className="col-span-2 lg:col-span-4 space-y-4">
+          <div className="col-span-2 lg:col-span-6 space-y-4">
             <Link href="/" className="inline-block">
               <span className="text-2xl font-black uppercase tracking-[0.2em] text-white">
                 MAKERS <span className="text-[#8EC5FF]">ARK</span>
@@ -159,7 +159,7 @@ export default function Footer() {
           </div>
 
           {/* Explore Links */}
-          <div className="col-span-1 lg:col-span-2 space-y-3">
+          <div className="col-span-1 lg:col-span-3 space-y-3">
             <div className="text-[10px] font-extrabold uppercase tracking-[0.22em] text-[#8EC5FF]">
               Explore
             </div>
@@ -187,34 +187,6 @@ export default function Footer() {
             </ul>
           </div>
 
-          {/* Support Links */}
-          <div className="col-span-2 lg:col-span-3 space-y-3">
-            <div className="text-[10px] font-extrabold uppercase tracking-[0.22em] text-[#8EC5FF]">
-              Studio Care
-            </div>
-            <ul className="space-y-2.5 text-xs sm:text-sm font-semibold text-white/75">
-              <li>
-                <Link href="/my-order" className="hover:text-white transition-colors">
-                  Track My Order
-                </Link>
-              </li>
-              <li>
-                <Link href="/contact" className="hover:text-white transition-colors">
-                  Contact &amp; Custom Orders
-                </Link>
-              </li>
-              <li>
-                <Link href="/account" className="hover:text-white transition-colors">
-                  Creator Account
-                </Link>
-              </li>
-            </ul>
-            <div className="pt-2">
-              <span className="inline-block px-3 py-1.5 rounded-full bg-white/8 border border-white/12 text-[10px] font-bold uppercase tracking-wider text-[#8EC5FF]">
-                Free Delivery Over ₹999
-              </span>
-            </div>
-          </div>
         </div>
 
         {/* Oversized Editorial Watermark */}
