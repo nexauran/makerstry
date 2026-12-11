@@ -78,24 +78,97 @@ export default function WishlistPage() {
         </div>
 
         {isEmpty ? (
-          <div className="rounded-[32px] bg-[#F2E8DA]/55 border border-[#3B2418]/10 p-10 sm:p-14 text-center">
-            <div className="w-14 h-14 mx-auto mb-4 rounded-full bg-white flex items-center justify-center text-[#3B2418] shadow-sm">
-              <Heart className="w-6 h-6" />
+          <div className="relative overflow-hidden rounded-[28px] sm:rounded-[34px] bg-white border border-[#3B2418]/10 shadow-[0_22px_50px_-15px_rgba(59,36,24,0.10)] p-7 sm:p-12">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -top-24 -right-24 w-72 h-72 rounded-full blur-3xl opacity-45"
+              style={{
+                background:
+                  "radial-gradient(circle, rgba(142,197,255,0.45) 0%, transparent 70%)",
+              }}
+            />
+
+            <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+              <div className="lg:col-span-7 space-y-5 text-left">
+                <div className="inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.24em] text-[#2B7EA8]">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#8EC5FF]" />
+                  <span>Nothing Saved Yet</span>
+                </div>
+
+                <h2 className="text-2xl sm:text-4xl font-black uppercase tracking-tight text-[#3B2418] leading-[1.02]">
+                  Build Your Studio Board.
+                </h2>
+
+                <p className="text-xs sm:text-sm text-[#3B2418]/70 max-w-md leading-relaxed">
+                  Tap <span className="font-bold text-[#3B2418]">Save</span> on any supply in the shop or{" "}
+                  <span className="font-bold text-[#3B2418]">Pin It</span> on moodboards in Discover to keep your favorite references together here.
+                </p>
+
+                <div className="flex flex-wrap items-center gap-3 pt-1">
+                  <Link
+                    href="/shop"
+                    className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#3B2418] hover:bg-[#8EC5FF] text-white hover:text-[#3B2418] text-xs font-black uppercase tracking-wider transition-colors shadow-sm"
+                  >
+                    <span>Explore Shop</span>
+                    <ArrowUpRight className="w-4 h-4" />
+                  </Link>
+                  <Link
+                    href="/discover"
+                    className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#FBF8F4] hover:bg-[#F2E8DA] text-[#3B2418] border border-[#3B2418]/12 text-xs font-black uppercase tracking-wider transition-colors"
+                  >
+                    <Bookmark className="w-3.5 h-3.5 text-[#2B7EA8]" />
+                    <span>Discover Moodboards</span>
+                  </Link>
+                </div>
+              </div>
+
+              {/* Right Mini Stacked Polaroid Preview */}
+              <div className="lg:col-span-5 relative py-3 px-2 sm:px-4">
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-3 rounded-[24px] bg-[#E8DCCA]/75 -rotate-3"
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-3 rounded-[24px] bg-[#8EC5FF]/35 rotate-2"
+                />
+                <div className="relative z-10 grid grid-cols-2 gap-3.5">
+                  <div className="relative bg-white p-2 pb-3 rounded-lg shadow-lg border border-[#3B2418]/10 -rotate-2">
+                    <div className="w-12 h-2.5 bg-[#8EC5FF]/75 absolute -top-1.5 left-1/2 -translate-x-1/2" />
+                    <div className="relative aspect-square rounded overflow-hidden bg-[#F2E8DA]">
+                      <img
+                        src="/hero/hero-bg-1.jpg"
+                        alt="Sample Studio Brush Set"
+                        className="w-full h-full object-cover"
+                      />
+                      <span className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-white/95 flex items-center justify-center shadow-xs">
+                        <Heart className="w-3 h-3 text-[#2B7EA8] fill-[#8EC5FF]" />
+                      </span>
+                    </div>
+                    <p className="mt-2 text-[10px] font-extrabold text-center truncate text-[#3B2418]">
+                      Studio Supplies
+                    </p>
+                  </div>
+
+                  <div className="relative bg-white p-2 pb-3 rounded-lg shadow-lg border border-[#3B2418]/10 rotate-2 mt-3">
+                    <div className="w-12 h-2.5 bg-[#8EC5FF]/75 absolute -top-1.5 left-1/2 -translate-x-1/2" />
+                    <div className="relative aspect-square rounded overflow-hidden bg-[#F2E8DA]">
+                      <img
+                        src="/hero/hero-bg-2.jpg"
+                        alt="Sample Moodboard"
+                        className="w-full h-full object-cover"
+                      />
+                      <span className="absolute top-1.5 right-1.5 px-2 py-0.5 rounded-full bg-[#8EC5FF] text-[#3B2418] text-[8px] font-black uppercase">
+                        Pin It
+                      </span>
+                    </div>
+                    <p className="mt-2 text-[10px] font-extrabold text-center truncate text-[#3B2418]">
+                      Moodboards
+                    </p>
+                  </div>
+                </div>
+              </div>
             </div>
-            <h2 className="text-xl font-black uppercase tracking-tight mb-2">
-              Your Wishlist is Empty
-            </h2>
-            <p className="text-sm text-[#3B2418]/70 max-w-md mx-auto mb-6">
-              Tap Save on any product or Pin It on any moodboard idea to keep
-              them here for quick access later.
-            </p>
-            <Link
-              href="/"
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#3B2418] hover:bg-[#8EC5FF] text-white hover:text-[#3B2418] text-xs font-extrabold uppercase tracking-wider transition-colors"
-            >
-              <span>Browse Ideas &amp; Products</span>
-              <ArrowUpRight className="w-4 h-4" />
-            </Link>
           </div>
         ) : (
           <div className="space-y-14">

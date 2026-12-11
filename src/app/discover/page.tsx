@@ -2,11 +2,18 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Bookmark, Search, Sparkles, X } from "lucide-react";
+import { Bookmark, Play, Search, Sparkles, X } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { CURATED_IDEAS, REEL_PREVIEWS } from "@/lib/catalog";
 import { WISHLIST_EVENT, getSavedIdeas, toggleSavedIdea } from "@/lib/wishlist";
+
+function getInstagramEmbedUrl(url?: string): string | null {
+  if (!url) return null;
+  const match = url.match(/instagram\.com\/(?:reel|p)\/([^/?#]+)/i);
+  if (!match) return null;
+  return `https://www.instagram.com/p/${match[1]}/embed/`;
+}
 
 export default function DiscoverPage() {
   const heroImage = CURATED_IDEAS[2]?.image ?? "/hero/hero-bg-5.jpg";
@@ -45,6 +52,20 @@ export default function DiscoverPage() {
     });
   }, [activeTag, normalizedQuery]);
 
+  const filteredReels = useMemo(() => {
+    return REEL_PREVIEWS.filter((reel) => {
+      const matchesTag = activeTag === "All" || reel.tag === activeTag;
+      if (!matchesTag) return false;
+      if (!normalizedQuery) return true;
+      return (
+        reel.title.toLowerCase().includes(normalizedQuery) ||
+        reel.tag.toLowerCase().includes(normalizedQuery) ||
+        reel.handle.toLowerCase().includes(normalizedQuery) ||
+        reel.description.toLowerCase().includes(normalizedQuery)
+      );
+    });
+  }, [activeTag, normalizedQuery]);
+
   const handleTogglePin = (e: React.MouseEvent, ideaId: number) => {
     e.preventDefault();
     e.stopPropagation();
@@ -54,36 +75,12 @@ export default function DiscoverPage() {
 
   return (
     <div className="relative min-h-screen w-full bg-[#3B2418] text-[#FBF8F4] flex flex-col overflow-x-clip">
-      {/* Ambient & Architectural Background Elements */}
-      <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
-        <div
-          className="absolute -top-36 -left-36 w-[520px] h-[520px] rounded-full blur-[130px]"
-          style={{ background: "rgba(142, 197, 255, 0.14)" }}
-        />
-        <div
-          className="absolute -bottom-40 -right-32 w-[560px] h-[560px] rounded-full blur-[140px]"
-          style={{ background: "rgba(242, 232, 218, 0.10)" }}
-        />
-        <div
-          className="absolute inset-0 opacity-60"
-          style={{
-            backgroundImage:
-              "radial-gradient(rgba(242, 232, 218, 0.11) 1px, transparent 1px)",
-            backgroundSize: "28px 28px",
-          }}
-        />
-        <div className="max-w-7xl mx-auto h-full border-x border-white/[0.04]" />
-        <div className="absolute top-28 right-[6%] w-72 h-72 rounded-full border border-[#8EC5FF]/[0.09]" />
-        <div className="absolute top-36 right-[8%] w-56 h-56 rounded-full border border-dashed border-white/[0.07]" />
-        <div className="absolute bottom-24 left-[4%] w-64 h-64 rounded-full border border-white/[0.05]" />
-      </div>
-
       <div className="relative z-10 flex flex-col min-h-screen">
         <Navbar />
 
         <main className="flex-1 w-full">
           {/* Section 1: Stacked Paper Deck + Taped Polaroid Pinboard Hero (Faded into #3B2418 Bg) */}
-          <section className="relative w-full pt-28 sm:pt-32 pb-12 sm:pb-16 overflow-hidden">
+          <section className="relative w-full pt-24 sm:pt-32 pb-10 sm:pb-16 overflow-hidden">
             {/* Soft Faded Studio Backdrop */}
             <img
               src={heroImage}
@@ -101,20 +98,25 @@ export default function DiscoverPage() {
             />
 
             <div className="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-12">
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 sm:gap-10 lg:gap-12 items-center">
                 {/* Left Column: Clean Editorial Copy */}
-                <div className="lg:col-span-6 space-y-5">
-                  <h1 className="text-4xl sm:text-5xl lg:text-[62px] font-black uppercase tracking-tight text-white leading-[0.98]">
-                    Pinned on the Wall.
+                <div className="lg:col-span-6 space-y-3.5 sm:space-y-5">
+                  <div className="inline-flex items-center gap-2 text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.22em] text-white/75">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#8EC5FF]" />
+                    <span>MakersArk Studio Discover</span>
+                  </div>
+
+                  <h1 className="text-[36px] sm:text-5xl lg:text-[62px] font-black uppercase tracking-tight text-white leading-[0.98]">
+                    On the Studio Table.
                   </h1>
 
-                  <p className="text-sm sm:text-base text-white/80 font-light leading-relaxed max-w-lg">
+                  <p className="text-[13px] sm:text-base text-white/80 font-light leading-relaxed max-w-lg">
                     Tactile moodboards, taped studio polaroids, and quiet process reels—curated for your creative table.
                   </p>
                 </div>
 
                 {/* Right Column: #08 Stacked Paper Deck + Taped Polaroid Pinboard */}
-                <div className="lg:col-span-6 relative py-4">
+                <div className="lg:col-span-6 relative py-3 px-2 sm:px-0 sm:py-4">
                   {/* Stacked Paper Deck Backing (All Devices) */}
                   <div
                     aria-hidden="true"
@@ -126,19 +128,19 @@ export default function DiscoverPage() {
                   />
 
                   {/* 2x2 Taped Polaroid Pinboard Grid */}
-                  <div className="relative z-10 grid grid-cols-2 gap-4 sm:gap-5">
+                  <div className="relative z-10 grid grid-cols-2 gap-3.5 sm:gap-5">
                     {CURATED_IDEAS.slice(0, 4).map((idea, idx) => (
                       <Link
                         key={idea.id}
                         href={`/discover/${idea.slug}`}
-                        className={`group relative bg-white text-[#3B2418] p-2.5 sm:p-3 pb-4 rounded-md shadow-[0_18px_36px_-10px_rgba(0,0,0,0.45)] transition-all duration-300 hover:rotate-0 hover:-translate-y-1 hover:z-20 ${
+                        className={`group relative bg-white text-[#3B2418] p-2 sm:p-3 pb-3.5 sm:pb-4 rounded-md shadow-[0_18px_36px_-10px_rgba(0,0,0,0.45)] transition-all duration-300 hover:rotate-0 hover:-translate-y-1 hover:z-20 ${
                           idx % 2 === 0 ? "-rotate-2" : "rotate-2"
                         }`}
                       >
                         {/* Baby-Blue Washi Tape Accent */}
                         <div
                           aria-hidden="true"
-                          className="w-14 sm:w-16 h-3.5 bg-[#8EC5FF]/75 absolute -top-2 left-1/2 -translate-x-1/2 rotate-1 shadow-sm"
+                          className="w-12 sm:w-16 h-3 sm:h-3.5 bg-[#8EC5FF]/75 absolute -top-1.5 sm:-top-2 left-1/2 -translate-x-1/2 rotate-1 shadow-sm"
                         />
                         <div className="aspect-square overflow-hidden bg-[#F2E8DA]">
                           <img
@@ -147,10 +149,10 @@ export default function DiscoverPage() {
                             className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                           />
                         </div>
-                        <p className="mt-2.5 text-[11px] sm:text-xs font-extrabold text-center line-clamp-1">
+                        <p className="mt-2 sm:mt-2.5 text-[11px] sm:text-xs font-extrabold text-center line-clamp-1">
                           {idea.title}
                         </p>
-                        <p className="mt-0.5 text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-center text-[#2B7EA8]">
+                        <p className="mt-0.5 text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-center text-[#2B7EA8] truncate">
                           {idea.tag}
                         </p>
                       </Link>
@@ -161,19 +163,54 @@ export default function DiscoverPage() {
             </div>
           </section>
 
+          {/* Below-Hero Sections with #08 Paper Grain + Repeated MAKERSARK Watermark Bg */}
+          <div className="relative w-full overflow-hidden">
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
+              {/* #08 Tactile Paper Grain & Speckles */}
+              <div
+                className="absolute inset-0 opacity-80"
+                style={{
+                  backgroundImage:
+                    "radial-gradient(rgba(255,255,255,0.09) 1px, transparent 0), radial-gradient(rgba(142,197,255,0.08) 1px, transparent 0)",
+                  backgroundSize: "16px 16px, 23px 23px",
+                  backgroundPosition: "0 0, 8px 11px",
+                }}
+              />
+              {/* #06 Repeated Giant Ghost Watermark Typography */}
+              <div className="absolute inset-0 flex flex-col justify-between py-6 overflow-hidden select-none">
+                {[0, 1, 2, 3, 4, 5].map((row) => (
+                  <div
+                    key={row}
+                    className={`flex items-center gap-10 whitespace-nowrap ${
+                      row % 2 === 1 ? "-translate-x-24" : "-translate-x-6"
+                    }`}
+                  >
+                    {[0, 1, 2, 3].map((col) => (
+                      <span
+                        key={col}
+                        className="text-[76px] sm:text-[120px] font-black uppercase tracking-tighter text-white/[0.038] leading-none"
+                      >
+                        MAKERSARK
+                      </span>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            </div>
+
           {/* Section 2: Fresh Ideas & Moodboards (Stacked Paper Deck + Search & Tag Filters) */}
-          <section id="moodboards" className="w-full py-14 sm:py-20 px-4 sm:px-6 lg:px-12">
+          <section id="moodboards" className="relative z-10 w-full py-10 sm:py-20 px-4 sm:px-6 lg:px-12">
             <div className="max-w-7xl mx-auto">
               {/* Section Header + Search */}
-              <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-8">
+              <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 sm:gap-6 mb-6 sm:mb-8">
                 <div>
-                  <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight text-white uppercase">
+                  <h2 className="text-2xl sm:text-4xl lg:text-5xl font-black tracking-tight text-white uppercase">
                     Fresh Ideas &amp;{" "}
                     <span className="underline decoration-[#8EC5FF] decoration-[3px] sm:decoration-4 underline-offset-[5px]">
                       Moodboards.
                     </span>
                   </h2>
-                  <p className="mt-3 text-xs sm:text-sm text-white/70 max-w-xl">
+                  <p className="mt-2.5 sm:mt-3 text-xs sm:text-sm text-white/70 max-w-xl">
                     Pin your favorite studio references to your wishlist or open any board for step-by-step craft guides.
                   </p>
                 </div>
@@ -186,7 +223,7 @@ export default function DiscoverPage() {
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Search moodboards or tags..."
                     aria-label="Search moodboards"
-                    className="w-full pl-11 pr-10 py-3 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-sm text-white placeholder:text-white/45 focus:outline-none focus:border-[#8EC5FF] focus:ring-2 focus:ring-[#8EC5FF]/30 transition-all"
+                    className="w-full pl-11 pr-10 py-2.5 sm:py-3 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-sm text-white placeholder:text-white/45 focus:outline-none focus:border-[#8EC5FF] focus:ring-2 focus:ring-[#8EC5FF]/30 transition-all"
                   />
                   {searchQuery && (
                     <button
@@ -201,9 +238,9 @@ export default function DiscoverPage() {
                 </div>
               </div>
 
-              {/* Filter Chips */}
-              <div className="flex items-center justify-between gap-4 mb-10">
-                <div className="flex items-center gap-2 overflow-x-auto pb-2 no-scrollbar">
+              {/* Filter Chips (Edge-to-Edge Scroll on Mobile) */}
+              <div className="flex items-center justify-between gap-4 mb-7 sm:mb-10">
+                <div className="flex items-center gap-2 overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0 pb-2 no-scrollbar">
                   {allTags.map((tag) => {
                     const isActive = activeTag === tag;
                     return (
@@ -211,7 +248,7 @@ export default function DiscoverPage() {
                         key={tag}
                         type="button"
                         onClick={() => setActiveTag(tag)}
-                        className={`shrink-0 px-4 py-2 rounded-full text-xs font-bold uppercase tracking-wider transition-all border ${
+                        className={`shrink-0 px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-full text-[11px] sm:text-xs font-bold uppercase tracking-wider transition-all border ${
                           isActive
                             ? "bg-[#8EC5FF] text-[#3B2418] border-[#8EC5FF] shadow-sm"
                             : "bg-white/10 text-white/80 border-white/15 hover:bg-white/20 hover:text-white"
@@ -227,7 +264,7 @@ export default function DiscoverPage() {
                 </span>
               </div>
 
-              {/* Stacked Paper Deck Grid */}
+              {/* Pinterest Masonry Grid (Using Exact Homepage Stacked Paper Deck Card) */}
               {filteredIdeas.length === 0 ? (
                 <div className="rounded-3xl border border-white/15 bg-white/5 backdrop-blur-md p-10 text-center">
                   <Sparkles className="w-6 h-6 text-[#8EC5FF] mx-auto mb-3" />
@@ -246,69 +283,65 @@ export default function DiscoverPage() {
                   </button>
                 </div>
               ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
-                  {filteredIdeas.map((idea) => {
+                <div className="columns-2 md:columns-3 lg:columns-4 gap-3.5 sm:gap-6 lg:gap-7 space-y-4 sm:space-y-6 lg:space-y-7">
+                  {filteredIdeas.map((idea, idx) => {
                     const isPinned = savedIdeaIds.includes(idea.id);
-                    return (
-                      <div key={idea.id} className="group relative pt-2 pb-2">
-                        {/* Stacked Paper Deck back layers */}
-                        <div
-                          aria-hidden="true"
-                          className="pointer-events-none absolute inset-x-2 top-0 bottom-3 rounded-[26px] bg-[#E8DCCA]/85 border border-white/20 -rotate-2 transition-transform duration-300 group-hover:-rotate-3"
-                        />
-                        <div
-                          aria-hidden="true"
-                          className="pointer-events-none absolute inset-x-1 top-1 bottom-2 rounded-[26px] bg-[#8EC5FF]/60 border border-[#8EC5FF]/70 rotate-1 transition-transform duration-300 group-hover:rotate-2"
-                        />
+                    const aspectClass =
+                      idx % 4 === 0
+                        ? "aspect-[4/5]"
+                        : idx % 4 === 1
+                          ? "aspect-square"
+                          : idx % 4 === 2
+                            ? "aspect-[3/4]"
+                            : "aspect-[4/6]";
 
-                        {/* Foreground Deck Card */}
+                    return (
+                      <div key={idea.id} className="break-inside-avoid pt-1 pb-1.5 px-1">
                         <Link
                           href={`/discover/${idea.slug}`}
-                          className="relative flex flex-col bg-[#FBF8F4] text-[#3B2418] rounded-[24px] border border-white/20 shadow-[0_18px_40px_-14px_rgba(0,0,0,0.45)] overflow-hidden transition-transform duration-300 group-hover:-translate-y-1"
+                          className="group relative block w-full"
                         >
-                          <div className="relative aspect-[4/5] w-full overflow-hidden bg-[#F2E8DA]">
-                            <img
-                              src={idea.image}
-                              alt={idea.title}
-                              className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                            />
-                            <div className="absolute top-3 left-3">
-                              <span className="inline-block px-3 py-1 rounded-full bg-[#FBF8F4]/95 backdrop-blur-sm text-[10px] font-extrabold uppercase tracking-wider text-[#3B2418] border border-[#3B2418]/10 shadow-sm">
-                                {idea.tag}
-                              </span>
-                            </div>
-                            <button
-                              type="button"
-                              onClick={(e) => handleTogglePin(e, idea.id)}
-                              aria-pressed={isPinned}
-                              className={`absolute top-3 right-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-bold uppercase tracking-wider transition-all shadow-sm border ${
-                                isPinned
-                                  ? "bg-[#3B2418] text-white border-[#3B2418]"
-                                  : "bg-[#8EC5FF] text-[#3B2418] border-[#8EC5FF] hover:bg-[#3B2418] hover:text-white hover:border-[#3B2418]"
-                              }`}
+                          <div
+                            className={`absolute inset-0 rounded-[16px] sm:rounded-[18px] transition-transform duration-300 ${
+                              isPinned
+                                ? "bg-[#8EC5FF] rotate-4 group-hover:rotate-6"
+                                : "bg-[#8EC5FF]/55 rotate-3 group-hover:rotate-6"
+                            }`}
+                          />
+                          <div className="absolute inset-0 rounded-[16px] sm:rounded-[18px] bg-[#F2E8DA]/25 -rotate-2 group-hover:-rotate-4 transition-transform duration-300" />
+                          <div className="relative bg-white rounded-[16px] sm:rounded-[18px] p-2 sm:p-2.5 shadow-[0_14px_30px_rgba(0,0,0,0.28)]">
+                            <div
+                              className={`relative ${aspectClass} rounded-[11px] sm:rounded-[12px] overflow-hidden mb-2 sm:mb-2.5 bg-[#F7F3ED]`}
                             >
-                              <Bookmark
-                                className={`w-3.5 h-3.5 ${isPinned ? "fill-current" : ""}`}
+                              <img
+                                src={idea.image}
+                                alt={idea.title}
+                                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                               />
-                              {isPinned ? "Pinned" : "Pin It"}
-                            </button>
-                          </div>
-
-                          <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between bg-[#FBF8F4]">
-                            <div>
-                              <h3 className="text-base sm:text-lg font-extrabold text-[#3B2418] leading-snug line-clamp-2 group-hover:text-[#2B7EA8] transition-colors">
-                                {idea.title}
-                              </h3>
-                              {idea.description && (
-                                <p className="mt-1.5 text-xs text-[#3B2418]/70 line-clamp-2 leading-relaxed">
-                                  {idea.description}
-                                </p>
-                              )}
+                              <button
+                                type="button"
+                                onClick={(e) => handleTogglePin(e, idea.id)}
+                                aria-label={isPinned ? "Unpin idea" : "Pin idea"}
+                                className={`absolute top-1.5 right-1.5 sm:top-2 sm:right-2 inline-flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-full text-[8px] sm:text-[9px] font-extrabold uppercase tracking-wider shadow-sm transition-all cursor-pointer z-10 ${
+                                  isPinned
+                                    ? "bg-[#8EC5FF] text-[#3B2418]"
+                                    : "bg-[#3B2418]/85 hover:bg-[#8EC5FF] text-white hover:text-[#3B2418]"
+                                }`}
+                              >
+                                <Bookmark
+                                  className={`w-2.5 h-2.5 ${
+                                    isPinned ? "fill-[#3B2418]" : ""
+                                  }`}
+                                />
+                                <span>{isPinned ? "Pinned" : "Pin It"}</span>
+                              </button>
                             </div>
-                            <div className="mt-4 pt-3 border-t border-[#3B2418]/10 flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-[#2B7EA8]">
-                              <span>View Studio Guide</span>
-                              <span aria-hidden="true">→</span>
-                            </div>
+                            <p className="text-[8px] sm:text-[9px] font-extrabold uppercase tracking-wider text-[#2B7EA8] truncate">
+                              {idea.tag}
+                            </p>
+                            <h3 className="text-[11px] sm:text-sm font-black text-[#3B2418] truncate mt-0.5">
+                              {idea.title}
+                            </h3>
                           </div>
                         </Link>
                       </div>
@@ -318,6 +351,105 @@ export default function DiscoverPage() {
               )}
             </div>
           </section>
+
+          {/* Section 3: Maker Spotlight Reels (Swipe Carousel on Mobile, 4-Up Grid on Desktop) */}
+          <section id="reels" className="relative z-10 w-full py-12 sm:py-16 px-4 sm:px-6 lg:px-12 border-t border-white/10">
+            <div className="max-w-7xl mx-auto">
+              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 sm:gap-4 mb-6 sm:mb-10">
+                <div>
+                  <h2 className="text-2xl sm:text-4xl lg:text-5xl font-black tracking-tight text-white uppercase">
+                    Maker{" "}
+                    <span className="underline decoration-[#8EC5FF] decoration-[3px] sm:decoration-4 underline-offset-[5px]">
+                      Spotlight.
+                    </span>
+                  </h2>
+                  <p className="mt-2.5 sm:mt-3 text-xs sm:text-sm text-white/70 max-w-xl">
+                    Short-form studio reels, material tests, and behind-the-scenes craft moments.
+                  </p>
+                </div>
+                <div className="flex items-center justify-between sm:justify-end gap-3">
+                  <span className="sm:hidden text-[11px] font-bold uppercase tracking-wider text-white/55">
+                    Swipe reels →
+                  </span>
+                  <span className="text-xs font-bold uppercase tracking-widest text-[#8EC5FF]">
+                    {filteredReels.length} {filteredReels.length === 1 ? "Reel" : "Reels"}
+                  </span>
+                </div>
+              </div>
+
+              {filteredReels.length === 0 ? (
+                <div className="rounded-3xl border border-white/15 bg-white/5 backdrop-blur-md p-10 text-center">
+                  <p className="text-sm font-semibold text-white">
+                    No spotlight reels match your current filter.
+                  </p>
+                </div>
+              ) : (
+                <div className="flex sm:grid sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 overflow-x-auto sm:overflow-visible snap-x snap-mandatory -mx-4 px-4 sm:mx-0 sm:px-0 pb-2 sm:pb-0 no-scrollbar">
+                  {filteredReels.map((reel) => {
+                    const embedUrl = getInstagramEmbedUrl(reel.instagramUrl);
+                    return (
+                      <div
+                        key={reel.id}
+                        className="group relative w-[72vw] max-w-[280px] sm:w-auto sm:max-w-none shrink-0 snap-center rounded-[24px] sm:rounded-[26px] overflow-hidden bg-[#3B2418] shadow-[0_18px_40px_-14px_rgba(0,0,0,0.55)] border border-white/15 aspect-[9/16] flex flex-col justify-end"
+                      >
+                        <div className="absolute inset-0 overflow-hidden bg-[#3B2418]">
+                          {embedUrl ? (
+                            <iframe
+                              src={embedUrl}
+                              title={reel.title}
+                              loading="lazy"
+                              className="absolute -top-[78px] -left-[24%] w-[152%] h-[calc(100%+175px)] border-0 pointer-events-none"
+                            />
+                          ) : (
+                            <img
+                              src={reel.image}
+                              alt={reel.title}
+                              className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                            />
+                          )}
+                        </div>
+
+                        <div className="absolute top-3.5 left-3.5 right-3.5 z-10 flex items-center justify-between gap-2 pointer-events-none">
+                          <span className="px-2.5 py-1 rounded-full bg-[#3B2418]/85 backdrop-blur-sm text-[10px] font-bold uppercase tracking-wider text-white border border-white/15">
+                            {reel.tag}
+                          </span>
+                          <span className="px-2.5 py-1 rounded-full bg-black/55 backdrop-blur-sm text-[10px] font-bold text-white">
+                            {reel.duration}
+                          </span>
+                        </div>
+
+                        <div
+                          className="relative z-10 p-4 pt-20 flex flex-col gap-3"
+                          style={{
+                            background:
+                              "linear-gradient(to top, #3B2418 0%, #3B2418 48%, rgba(59, 36, 24, 0.88) 74%, transparent 100%)",
+                          }}
+                        >
+                          <div>
+                            <p className="text-[11px] font-bold text-[#8EC5FF] tracking-wide">
+                              {reel.handle}
+                            </p>
+                            <h3 className="mt-1 text-base font-extrabold text-white leading-snug line-clamp-2">
+                              {reel.title}
+                            </h3>
+                          </div>
+
+                          <Link
+                            href={`/discover/${reel.slug}`}
+                            className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-full bg-[#8EC5FF] hover:bg-[#3B2418] text-[#3B2418] hover:text-[#FFFFFF] border border-[#8EC5FF] hover:border-white/30 text-xs font-extrabold uppercase tracking-wider transition-all shadow-sm"
+                          >
+                            <Play className="w-3.5 h-3.5 fill-current" />
+                            Watch
+                          </Link>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </section>
+          </div>
         </main>
 
         <Footer />

@@ -21,6 +21,8 @@ import {
   ChevronRight,
   HelpCircle,
   LayoutGrid,
+  Palette,
+  BookOpen,
 } from "lucide-react";
 
 interface StoredUser {
@@ -341,32 +343,32 @@ export default function Navbar() {
                 <ChevronRight className="w-4 h-4 text-[#8EC5FF] group-hover:translate-x-1 transition-transform" />
               </Link>
 
-              {/* 2. Categories */}
+              {/* 2. Become a Creator */}
               <Link
-                href="/shop"
+                href="/become-a-creator"
                 onClick={() => setMobileMenuOpen(false)}
                 className={`group relative flex items-center justify-between px-3.5 py-3 rounded-2xl transition-all duration-200 ${
-                  pathname === "/shop"
+                  pathname === "/become-a-creator"
                     ? "bg-[#3B2418] text-[#FAF5EE] shadow-[0_8px_20px_rgba(59,36,24,0.2)]"
                     : "text-[#3B2418] hover:bg-white/80 hover:translate-x-1"
                 }`}
               >
                 <div className="flex items-center gap-3">
                   <div className="w-8 h-8 rounded-full bg-[#8EC5FF]/15 border border-[#8EC5FF]/25 flex items-center justify-center shrink-0">
-                    <LayoutGrid className="w-4 h-4 text-[#8EC5FF]" />
+                    <Palette className="w-4 h-4 text-[#8EC5FF]" />
                   </div>
                   <div className="flex flex-col text-left">
                     <span className="text-xs font-black tracking-[0.12em] uppercase leading-none">
-                      Categories
+                      Become a Creator
                     </span>
                     <span className="text-[9.5px] mt-1 leading-none font-medium opacity-60">
-                      Explore All 6 Departments
+                      Share Reels &amp; Co-Curate Kits
                     </span>
                   </div>
                 </div>
-                <div className="flex items-center gap-1.5">
-                  <span className="text-[9px] font-bold px-2 py-0.5 rounded-full bg-[#8EC5FF]/25 text-[#3B2418]">
-                    6 Collections
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <span className="text-[9px] font-bold px-2 py-0.5 rounded-full bg-[#8EC5FF]/25 text-[#3B2418] whitespace-nowrap">
+                    Join Studio
                   </span>
                   <ChevronRight className="w-4 h-4 text-[#8EC5FF] group-hover:translate-x-1 transition-transform" />
                 </div>
@@ -384,14 +386,14 @@ export default function Navbar() {
               >
                 <div className="flex items-center gap-3">
                   <div className="w-8 h-8 rounded-full bg-[#8EC5FF]/15 border border-[#8EC5FF]/25 flex items-center justify-center shrink-0">
-                    <Sparkles className="w-4 h-4 text-[#8EC5FF]" />
+                    <BookOpen className="w-4 h-4 text-[#8EC5FF]" />
                   </div>
                   <div className="flex flex-col text-left">
                     <span className="text-xs font-black tracking-[0.12em] uppercase leading-none">
                       About Us
                     </span>
                     <span className="text-[9.5px] mt-1 leading-none font-medium opacity-60">
-                      Jaipur Craft Roots & Story
+                      Kannur Craft Roots &amp; Story
                     </span>
                   </div>
                 </div>

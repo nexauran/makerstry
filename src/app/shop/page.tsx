@@ -213,61 +213,80 @@ function ShopContent() {
 
   return (
     <main className="flex-1 w-full">
-      {/* EXPLORE THE ARK — Modern Editorial Shop Hero */}
-      <section className="w-full bg-[#FBF8F4] pt-26 sm:pt-30 pb-10 sm:pb-12 px-4 sm:px-6 md:px-10">
-        <div className="max-w-6xl mx-auto">
-          <div className="relative overflow-hidden rounded-[28px] sm:rounded-[40px] bg-gradient-to-br from-[#FFFFFF] via-[#FBF8F4] to-[#F2E8DA]/85 border border-[#3B2418]/10 shadow-[0_18px_48px_rgba(59,36,24,0.06)] p-6 sm:p-10 md:p-12">
-            {/* Subtle Ambient Sky Glow */}
-            <div
-              className="pointer-events-none absolute -top-24 -right-24 w-80 h-80 rounded-full opacity-55 blur-3xl"
-              style={{
-                background:
-                  "radial-gradient(circle, rgba(142,197,255,0.45) 0%, transparent 70%)",
-              }}
-            />
+      {/* EXPLORE THE ARK — #26 Faded Cream + 2x2 Taped Product Polaroids Hero */}
+      <section className="relative w-full overflow-hidden bg-[#FBF8F4] text-[#3B2418] pt-24 sm:pt-30 pb-12 sm:pb-16 px-4 sm:px-6 md:px-10">
+        <img
+          src={FEATURED_PRODUCTS[2]?.image ?? "/hero/hero-bg-5.jpg"}
+          alt=""
+          aria-hidden="true"
+          className="absolute inset-0 w-full h-full object-cover opacity-20 pointer-events-none"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 pointer-events-none"
+          style={{
+            background:
+              "linear-gradient(to bottom, #FBF8F4 0%, rgba(251,248,244,0.75) 50%, #FBF8F4 100%)",
+          }}
+        />
 
-            <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-              <div className="lg:col-span-7 space-y-4">
-                <div className="inline-flex items-center gap-2 text-[10px] sm:text-[11px] font-extrabold uppercase tracking-[0.22em] text-[#3B2418]/65">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#8EC5FF]" />
-                  <span>Makers Ark Studio Catalogue</span>
-                </div>
-
-                <h1 className="text-3xl sm:text-5xl font-black uppercase tracking-tight text-[#3B2418] leading-[1.03]">
-                  Explore the{" "}
-                  <span className="underline decoration-[#8EC5FF] decoration-4 underline-offset-[6px]">
-                    Ark.
-                  </span>
-                </h1>
-
-                <p className="text-xs sm:text-sm text-[#3B2418]/68 font-medium max-w-lg leading-relaxed">
-                  Studio-tested art pigments, 180 GSM archival paper, solid teak
-                  frames, and ready-to-make DIY kits.
-                </p>
+        <div className="relative z-10 max-w-6xl mx-auto">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 sm:gap-10 items-center">
+            {/* Left Column: Editorial Copy, Quick Pills & Delivery */}
+            <div className="lg:col-span-6 space-y-5">
+              <div className="inline-flex items-center gap-2 text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.22em] text-[#3B2418]/70">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#8EC5FF]" />
+                <span>Makers Ark Studio Catalogue</span>
               </div>
 
-              {/* Editorial Stacked Preview */}
-              <div className="hidden lg:flex lg:col-span-5 items-center justify-end gap-4 pr-2">
-                <Link
-                  href="/shop/master-artist-bristle-brush-set"
-                  className="group relative w-36 aspect-[4/5] rounded-2xl overflow-hidden border-[3px] border-white shadow-lg -rotate-3 hover:rotate-0 transition-transform duration-300"
-                >
-                  <img
-                    src="/hero/hero-bg-1.jpg"
-                    alt="Studio Brush Set"
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                  />
-                </Link>
-                <Link
-                  href="/shop/espresso-linen-hardbound-journal"
-                  className="group relative w-40 aspect-[4/5] rounded-2xl overflow-hidden border-[3px] border-white shadow-xl rotate-3 hover:rotate-0 -mt-4 transition-transform duration-300"
-                >
-                  <img
-                    src="/hero/hero-bg-2.jpg"
-                    alt="Archival Stationery"
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                  />
-                </Link>
+              <h1 className="text-4xl sm:text-5xl lg:text-[56px] font-black uppercase tracking-tight leading-[0.98]">
+                Explore the Ark.
+              </h1>
+
+              <p className="text-xs sm:text-sm text-[#3B2418]/75 font-light max-w-md leading-relaxed">
+                Studio-tested art pigments, 180 GSM archival paper, solid teak frames, and ready-to-make DIY kits.
+              </p>
+            </div>
+
+            {/* Right Column: Stacked Paper Deck + 2x2 Taped Product Polaroids */}
+            <div className="lg:col-span-6 relative py-3 px-2 sm:px-0">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none block absolute inset-2 sm:inset-3 rounded-[24px] bg-[#E8DCCA]/75 -rotate-3"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none block absolute inset-2 sm:inset-3 rounded-[24px] bg-[#8EC5FF]/35 rotate-2"
+              />
+
+              <div className="relative z-10 grid grid-cols-2 gap-3.5 sm:gap-4">
+                {FEATURED_PRODUCTS.slice(0, 4).map((prod, idx) => (
+                  <Link
+                    key={prod.id}
+                    href={`/shop/${prod.slug}`}
+                    className={`group relative bg-white p-2 sm:p-2.5 pb-3 sm:pb-3.5 rounded-md shadow-lg border border-[#3B2418]/10 transition-all duration-300 hover:rotate-0 hover:-translate-y-1 hover:z-20 ${
+                      idx % 2 === 0 ? "-rotate-2" : "rotate-2"
+                    }`}
+                  >
+                    <div
+                      aria-hidden="true"
+                      className="w-12 sm:w-14 h-3 bg-[#8EC5FF]/75 absolute -top-1.5 left-1/2 -translate-x-1/2 rotate-1 shadow-sm"
+                    />
+                    <div className="aspect-square overflow-hidden bg-[#F2E8DA]">
+                      <img
+                        src={prod.image}
+                        alt={prod.title}
+                        className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                      />
+                    </div>
+                    <p className="mt-2 text-[11px] font-extrabold text-center text-[#3B2418] truncate">
+                      {prod.title}
+                    </p>
+                    <p className="text-[10px] font-bold text-center text-[#2B7EA8]">
+                      ₹{prod.price}
+                    </p>
+                  </Link>
+                ))}
               </div>
             </div>
           </div>
@@ -280,43 +299,45 @@ function ShopContent() {
         className="w-full bg-[#FBF8F4] py-14 sm:py-20 px-4 sm:px-6 md:px-10 border-t border-[#3B2418]/10 scroll-mt-24"
       >
         <div className="max-w-6xl mx-auto">
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-6">
-            <div>
-              <h2 className="text-2xl sm:text-3xl font-black uppercase tracking-tight">
-                The Maker&apos;s{" "}
-                <span className="underline decoration-[#8EC5FF] decoration-[3px] underline-offset-[5px]">
-                  Shelf.
-                </span>
-              </h2>
-              <p className="text-xs sm:text-sm text-[#3B2418]/60 font-medium mt-1.5">
-                Showing {filteredProducts.length} of {FEATURED_PRODUCTS.length}{" "}
-                products
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 pb-6 mb-6 border-b border-[#3B2418]/10">
+            <div className="space-y-1.5">
+              <p className="text-[10px] font-bold uppercase tracking-[0.28em] text-[#2B7EA8]">
+                Curated Studio Supplies
               </p>
+              <div className="flex items-baseline justify-between gap-4 lg:justify-start">
+                <h2 className="text-3xl sm:text-4xl font-black uppercase tracking-tight text-[#3B2418] leading-none">
+                  The Maker&apos;s Shelf.
+                </h2>
+                <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-[#3B2418]/50 shrink-0">
+                  {String(filteredProducts.length).padStart(2, "0")} /{" "}
+                  {String(FEATURED_PRODUCTS.length).padStart(2, "0")}
+                </span>
+              </div>
             </div>
 
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
-              <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-white border border-[#3B2418]/12 w-full sm:w-60">
-                <Search className="w-4 h-4 text-[#3B2418]/50 shrink-0" />
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-1.5 p-1.5 rounded-2xl sm:rounded-full bg-white border border-[#3B2418]/12 shadow-[0_8px_24px_-8px_rgba(59,36,24,0.08)]">
+              <div className="flex items-center gap-2.5 px-3.5 py-2 sm:py-1.5 rounded-xl sm:rounded-full bg-[#FBF8F4] sm:bg-transparent focus-within:ring-2 focus-within:ring-[#8EC5FF]/40 w-full sm:w-56 transition-all">
+                <Search className="w-4 h-4 text-[#2B7EA8] shrink-0" />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search supplies..."
-                  className="w-full bg-transparent text-xs font-semibold outline-none"
+                  className="w-full bg-transparent text-xs font-semibold text-[#3B2418] placeholder:text-[#3B2418]/45 outline-none"
                 />
                 {searchQuery && (
                   <button
                     type="button"
                     onClick={() => setSearchQuery("")}
                     aria-label="Clear search"
-                    className="cursor-pointer"
+                    className="cursor-pointer p-0.5 rounded-full hover:bg-[#3B2418]/10"
                   >
-                    <X className="w-3.5 h-3.5 text-[#3B2418]/50" />
+                    <X className="w-3.5 h-3.5 text-[#3B2418]/60" />
                   </button>
                 )}
               </div>
 
-              <div className="inline-flex items-center gap-1 p-1 rounded-full bg-[#F2E8DA] border border-[#3B2418]/10 w-fit">
+              <div className="grid grid-cols-3 sm:inline-flex items-center gap-1 p-1 rounded-xl sm:rounded-full bg-[#F2E8DA]/80 border border-[#3B2418]/8">
                 {(
                   [
                     ["featured", "Featured"],
@@ -328,10 +349,10 @@ function ShopContent() {
                     key={key}
                     type="button"
                     onClick={() => setSortBy(key)}
-                    className={`px-3 py-1.5 rounded-full text-[11px] font-extrabold uppercase cursor-pointer transition-colors ${
+                    className={`px-3 py-1.5 rounded-lg sm:rounded-full text-[11px] font-extrabold uppercase tracking-wide cursor-pointer transition-all text-center ${
                       sortBy === key
-                        ? "bg-[#3B2418] text-white"
-                        : "text-[#3B2418]/75"
+                        ? "bg-[#3B2418] text-white shadow-sm"
+                        : "text-[#3B2418]/75 hover:text-[#3B2418]"
                     }`}
                   >
                     {label}
