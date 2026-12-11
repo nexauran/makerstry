@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import {
   WISHLIST_EVENT,
   getLikedReels,
+  getSavedIdeas,
   getSavedProducts,
 } from "@/lib/wishlist";
 import { CART_EVENT, getCartCount } from "@/lib/cart";
@@ -36,7 +37,11 @@ export default function Navbar() {
 
   useEffect(() => {
     const syncWishlistCount = () => {
-      setWishlistCount(getLikedReels().length + getSavedProducts().length);
+      setWishlistCount(
+        getLikedReels().length +
+          getSavedProducts().length +
+          getSavedIdeas().length
+      );
     };
     const syncCartCount = () => {
       setCartCount(getCartCount());

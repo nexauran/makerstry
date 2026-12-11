@@ -268,3 +268,88 @@ export function getProductBySlug(slug: string): ProductItem | undefined {
 export function getReelBySlug(slug: string): ReelItem | undefined {
   return REEL_PREVIEWS.find((r) => r.slug === slug);
 }
+
+export type IdeaItem = {
+  id: number;
+  slug: string;
+  tag: string;
+  title: string;
+  meta: string;
+  image: string;
+  href: string;
+};
+
+export const CURATED_IDEAS: IdeaItem[] = [
+  {
+    id: 1,
+    slug: "gouache-botanical-study",
+    tag: "Art & Painting",
+    title: "Gouache Botanical Study",
+    meta: "15 min · Beginner",
+    image: "/hero/hero-bg-1.jpg",
+    href: "/discover/gouache-botanical-study",
+  },
+  {
+    id: 2,
+    slug: "gallery-wall-framing",
+    tag: "Frames & Decor",
+    title: "Gallery Wall Framing",
+    meta: "25 min · Home Decor",
+    image: "/hero/hero-bg-5.jpg",
+    href: "/discover/gallery-wall-framing",
+  },
+  {
+    id: 3,
+    slug: "botanical-wax-seals",
+    tag: "Gift Craft",
+    title: "Botanical Wax Seals",
+    meta: "10 min · Packaging",
+    image: "/hero/hero-bg-3.jpg",
+    href: "/discover/botanical-wax-seals",
+  },
+  {
+    id: 4,
+    slug: "chunky-studio-tote",
+    tag: "Crochet & Yarn",
+    title: "Chunky Studio Tote",
+    meta: "45 min · Weekend DIY",
+    image: "/hero/hero-bg-8.jpg",
+    href: "/discover/chunky-studio-tote",
+  },
+  {
+    id: 5,
+    slug: "linen-desk-flatlay",
+    tag: "Stationery",
+    title: "Linen Desk Flatlay",
+    meta: "12 min · Journaling",
+    image: "/hero/hero-bg-2.jpg",
+    href: "/discover/linen-desk-flatlay",
+  },
+  {
+    id: 6,
+    slug: "pressed-flower-bookmark",
+    tag: "DIY Kits",
+    title: "Pressed Flower Bookmark",
+    meta: "20 min · Easy",
+    image: "/hero/hero-bg-4.jpg",
+    href: "/discover/pressed-flower-bookmark",
+  },
+  {
+    id: 7,
+    slug: "warm-earth-palette-mix",
+    tag: "Art & Painting",
+    title: "Warm Earth Palette Mix",
+    meta: "18 min · Color Study",
+    image: "/hero/hero-bg-6.jpg",
+    href: "/discover/warm-earth-palette-mix",
+  },
+  {
+    id: 8,
+    slug: "calm-morning-desk",
+    tag: "Studio Setup",
+    title: "Calm Morning Desk",
+    meta: "Moodboard · Inspiration",
+    image: "/hero/hero-bg-9.jpg",
+    href: "/discover/calm-morning-desk",
+  },
+];

@@ -255,6 +255,10 @@ body {
   animation: marquee 28s linear infinite;
 }
 
+.animate-ideas-marquee {
+  animation: marquee 38s linear infinite;
+}
+
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }

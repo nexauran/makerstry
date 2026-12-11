@@ -1,95 +1,105 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import {
+  CURATED_IDEAS,
   FEATURED_PRODUCTS,
   MARKETPLACE_CATEGORIES,
   REEL_PREVIEWS,
 } from "@/lib/catalog";
 import {
   WISHLIST_EVENT,
-  getLikedReels,
+  getSavedIdeas,
   getSavedProducts,
-  toggleLikedReel,
+  toggleSavedIdea,
   toggleSavedProduct,
 } from "@/lib/wishlist";
-import { addToCart } from "@/lib/cart";
+import {
+  CART_EVENT,
+  addToCart,
+  getCartItems,
+  updateCartQty,
+  type CartItem,
+} from "@/lib/cart";
 import {
   ArrowUpRight,
+  Bookmark,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Heart,
+  Minus,
   PackageCheck,
   Palette,
   Play,
-  Sparkles,
+  Plus,
   Truck,
 } from "lucide-react";
-
-const CURATED_IDEAS = [
-  {
-    id: 1,
-    tag: "Art & Painting",
-    title: "Gouache Botanical Study",
-    meta: "15 min · Beginner",
-    image: "/hero/hero-bg-1.jpg",
-    href: "/shop?category=Art+%26+Painting",
-  },
-  {
-    id: 2,
-    tag: "Frames & Decor",
-    title: "Gallery Wall Framing",
-    meta: "25 min · Home Decor",
-    image: "/hero/hero-bg-5.jpg",
-    href: "/shop?category=Frames+%26+Decor",
-  },
-  {
-    id: 3,
-    tag: "Gift Craft",
-    title: "Botanical Wax Seals",
-    meta: "10 min · Packaging",
-    image: "/hero/hero-bg-3.jpg",
-    href: "/shop?category=Gift+%26+Packaging",
-  },
-  {
-    id: 4,
-    tag: "Crochet & Yarn",
-    title: "Chunky Studio Tote",
-    meta: "45 min · Weekend DIY",
-    image: "/hero/hero-bg-8.jpg",
-    href: "/shop?category=Crochet+%26+Yarn",
-  },
-];
 
 export default function Home() {
   const [parallax, setParallax] = useState({ x: 0, y: 0 });
   const [activeCategory, setActiveCategory] = useState("All");
   const [savedIds, setSavedIds] = useState<number[]>([]);
-  const [likedReels, setLikedReels] = useState<string[]>([]);
-  const [addedProductId, setAddedProductId] = useState<number | null>(null);
+  const [savedIdeaIds, setSavedIdeaIds] = useState<number[]>([]);
+  const [cartItems, setCartItems] = useState<CartItem[]>([]);
+  const ideasViewportRef = useRef<HTMLDivElement | null>(null);
+  const ideasTrackRef = useRef<HTMLDivElement | null>(null);
+  const touchStartX = useRef<number | null>(null);
+  const [ideaOffset, setIdeaOffset] = useState(0);
+  const [maxIdeaOffset, setMaxIdeaOffset] = useState(800);
+
+  const measureIdeasTrack = () => {
+    const vp = ideasViewportRef.current;
+    const tr = ideasTrackRef.current;
+    if (!vp || !tr) return;
+    const max = Math.max(0, tr.scrollWidth - vp.clientWidth);
+    setMaxIdeaOffset(max);
+    setIdeaOffset((prev) => Math.min(prev, max));
+  };
+
+  useEffect(() => {
+    measureIdeasTrack();
+    window.addEventListener("resize", measureIdeasTrack);
+    return () => window.removeEventListener("resize", measureIdeasTrack);
+  }, []);
+
+  const canScrollLeft = ideaOffset > 2;
+  const canScrollRight = ideaOffset < maxIdeaOffset - 2;
+
+  const slideIdeas = (direction: "left" | "right") => {
+    const vp = ideasViewportRef.current;
+    const tr = ideasTrackRef.current;
+    if (!vp || !tr) return;
+    const max = Math.max(0, tr.scrollWidth - vp.clientWidth);
+    setMaxIdeaOffset(max);
+    const step = window.innerWidth < 640 ? 214 : 267 * 2;
+    setIdeaOffset((prev) =>
+      direction === "left"
+        ? Math.max(0, prev - step)
+        : Math.min(max, prev + step)
+    );
+  };
 
   const toggleSave = (id: number) => {
     setSavedIds(toggleSavedProduct(id));
   };
 
-  const handleAddToCart = (id: number) => {
-    addToCart(id, 1);
-    setAddedProductId(id);
-    setTimeout(() => {
-      setAddedProductId((current) => (current === id ? null : current));
-    }, 1200);
-  };
-
-  const handleToggleReelLike = (
-    e: React.MouseEvent<HTMLButtonElement>,
-    slug: string
-  ) => {
+  const handleToggleIdeaPin = (e: React.MouseEvent, id: number) => {
     e.preventDefault();
     e.stopPropagation();
-    setLikedReels(toggleLikedReel(slug));
+    setSavedIdeaIds(toggleSavedIdea(id));
+  };
+
+  const handleAddToCart = (id: number) => {
+    setCartItems(addToCart(id, 1));
+  };
+
+  const handleQtyChange = (id: number, nextQty: number) => {
+    setCartItems(updateCartQty(id, nextQty));
   };
 
   const filteredProducts =
@@ -100,11 +110,19 @@ export default function Home() {
   useEffect(() => {
     const syncWishlist = () => {
       setSavedIds(getSavedProducts());
-      setLikedReels(getLikedReels());
+      setSavedIdeaIds(getSavedIdeas());
+    };
+    const syncCart = () => {
+      setCartItems(getCartItems());
     };
     syncWishlist();
+    syncCart();
     window.addEventListener(WISHLIST_EVENT, syncWishlist);
-    return () => window.removeEventListener(WISHLIST_EVENT, syncWishlist);
+    window.addEventListener(CART_EVENT, syncCart);
+    return () => {
+      window.removeEventListener(WISHLIST_EVENT, syncWishlist);
+      window.removeEventListener(CART_EVENT, syncCart);
+    };
   }, []);
 
   useEffect(() => {
@@ -417,43 +435,64 @@ export default function Home() {
       <section className="relative w-full bg-[#FBF8F4] py-16 sm:py-24 px-4 sm:px-6 md:px-10">
         <div className="max-w-6xl mx-auto">
           {/* Section Header */}
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-5 mb-8 sm:mb-10">
-            <div>
-              <h2 className="text-2xl sm:text-3xl md:text-[2.5rem] font-black uppercase tracking-tight text-[#3B2418] leading-tight">
+          <div className="flex items-end justify-between gap-3 mb-5 sm:mb-8">
+            <div className="min-w-0">
+              <h2 className="text-xl sm:text-3xl md:text-[2.5rem] font-black uppercase tracking-tight text-[#3B2418] leading-[1.08]">
                 Curated Supplies &amp;{" "}
-                <span className="text-[#8EC5FF]">Kits.</span>
+                <span className="underline decoration-[#8EC5FF] decoration-[3px] sm:decoration-4 underline-offset-[5px]">
+                  Kits.
+                </span>
               </h2>
+              <p className="text-xs sm:text-sm text-[#3B2418]/60 font-medium mt-1.5 hidden sm:block">
+                Studio-tested art supplies, stationery, and ready-to-make kits.
+              </p>
             </div>
 
             <Link
               href="/shop"
-              className="w-fit inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#3B2418] hover:bg-[#8EC5FF] text-[#FFFFFF] hover:text-[#3B2418] text-xs font-extrabold uppercase tracking-wider transition-all duration-200 shadow-sm group"
+              className="shrink-0 inline-flex items-center gap-1.5 px-4 py-2 sm:px-6 sm:py-3 rounded-full bg-[#3B2418] hover:bg-[#8EC5FF] text-[#FFFFFF] hover:text-[#3B2418] text-[11px] sm:text-xs font-extrabold uppercase tracking-wider transition-all duration-200 shadow-sm group"
             >
-              <span>View All Products</span>
-              <ArrowUpRight className="w-4 h-4 text-[#8EC5FF] group-hover:text-[#3B2418] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
+              <span className="sm:hidden">All</span>
+              <span className="hidden sm:inline">View All Products</span>
+              <ArrowUpRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#8EC5FF] group-hover:text-[#3B2418] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
             </Link>
           </div>
 
-          {/* Interactive Category Filter Pills */}
-          <div className="-mx-4 px-4 sm:mx-0 sm:px-0 overflow-x-auto no-scrollbar snap-x snap-proximity scroll-pl-4 scroll-smooth py-3 mb-4 sm:mb-6 [mask-image:linear-gradient(to_right,black_0%,black_calc(100%-28px),transparent_100%)] sm:[mask-image:none]">
-            <div className="inline-flex items-center gap-1 sm:gap-1.5 p-1.5 rounded-full bg-[#F2E8DA]/70 border border-[#3B2418]/10 shadow-[inset_0_1px_2px_rgba(59,36,24,0.05)] backdrop-blur-sm whitespace-nowrap mr-4 sm:mr-0">
-              {MARKETPLACE_CATEGORIES.map((category) => {
+          {/* Interactive Indexed Collection Chips */}
+          <div className="-mx-4 px-4 sm:mx-0 sm:px-0 overflow-x-auto no-scrollbar snap-x snap-proximity scroll-pl-4 scroll-smooth py-2.5 mb-5 sm:mb-7 [mask-image:linear-gradient(to_right,black_0%,black_calc(100%-24px),transparent_100%)] sm:[mask-image:none]">
+            <div className="inline-flex items-center gap-2 sm:gap-2.5 whitespace-nowrap pr-6 sm:pr-0">
+              {MARKETPLACE_CATEGORIES.map((category, idx) => {
+                const count =
+                  category === "All"
+                    ? FEATURED_PRODUCTS.length
+                    : FEATURED_PRODUCTS.filter((p) => p.category === category)
+                      .length;
                 const isActive = activeCategory === category;
                 return (
                   <button
                     key={category}
                     type="button"
                     onClick={() => setActiveCategory(category)}
-                    className={`snap-start inline-flex items-center gap-1.5 px-4 py-2 sm:px-5 sm:py-2 rounded-full text-[11px] sm:text-xs font-extrabold uppercase tracking-[0.13em] transition-all duration-250 cursor-pointer active:scale-95 ${
-                      isActive
-                        ? "bg-[#3B2418] text-[#FFFFFF] shadow-[0_4px_12px_rgba(59,36,24,0.22)]"
-                        : "text-[#3B2418]/70 hover:text-[#3B2418] hover:bg-[#FFFFFF]/85 hover:shadow-[0_2px_8px_rgba(59,36,24,0.06)]"
-                    }`}
+                    className={`snap-start inline-flex items-center gap-2 px-3.5 py-2 sm:px-4 sm:py-2 rounded-full text-[11px] sm:text-xs font-extrabold uppercase tracking-[0.11em] transition-all duration-200 cursor-pointer active:scale-95 ${isActive
+                      ? "bg-[#3B2418] text-[#FFFFFF] border border-[#3B2418] shadow-[0_6px_16px_rgba(59,36,24,0.18)]"
+                      : "bg-[#FFFFFF] text-[#3B2418]/85 border border-[#3B2418]/12 hover:border-[#3B2418]/30 shadow-[0_2px_6px_rgba(59,36,24,0.04)]"
+                      }`}
                   >
-                    {isActive && (
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#8EC5FF] shrink-0" />
-                    )}
+                    <span
+                      className={`text-[10px] font-bold ${isActive ? "text-[#F2E8DA]/70" : "text-[#3B2418]/45"
+                        }`}
+                    >
+                      {String(idx + 1).padStart(2, "0")}
+                    </span>
                     <span>{category}</span>
+                    <span
+                      className={`px-1.5 py-0.5 rounded-full text-[10px] font-black leading-none ${isActive
+                        ? "bg-[#8EC5FF] text-[#3B2418]"
+                        : "bg-[#F2E8DA] text-[#3B2418]"
+                        }`}
+                    >
+                      {count}
+                    </span>
                   </button>
                 );
               })}
@@ -464,6 +503,9 @@ export default function Home() {
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
             {filteredProducts.map((product) => {
               const isSaved = savedIds.includes(product.id);
+              const cartQty =
+                cartItems.find((item) => item.productId === product.id)?.qty ??
+                0;
               return (
                 <div
                   key={product.id}
@@ -516,21 +558,46 @@ export default function Home() {
                       className="py-2.5 sm:py-3 bg-[#FBF8F4] hover:bg-white flex items-center justify-center gap-1.5 transition-colors border-r border-[#3B2418]/12 text-[#3B2418] cursor-pointer"
                     >
                       <Heart
-                        className={`w-3.5 h-3.5 ${
-                          isSaved ? "fill-[#8EC5FF] text-[#3B2418]" : ""
-                        }`}
+                        className={`w-3.5 h-3.5 ${isSaved ? "fill-[#8EC5FF] text-[#3B2418]" : ""
+                          }`}
                       />
                       <span>{isSaved ? "Saved" : "Save"}</span>
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => handleAddToCart(product.id)}
-                      className="py-2.5 sm:py-3 bg-[#3B2418] hover:bg-[#8EC5FF] text-[#FFFFFF] hover:text-[#3B2418] flex items-center justify-center transition-colors cursor-pointer"
-                    >
-                      <span>
-                        {addedProductId === product.id ? "Added!" : "Add to Cart"}
-                      </span>
-                    </button>
+                    {cartQty > 0 ? (
+                      <div className="bg-[#3B2418] text-[#FFFFFF] flex items-center justify-between px-2 sm:px-3">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleQtyChange(product.id, cartQty - 1)
+                          }
+                          aria-label="Decrease quantity"
+                          className="w-7 h-7 rounded-full hover:bg-[#8EC5FF] hover:text-[#3B2418] flex items-center justify-center transition-colors cursor-pointer"
+                        >
+                          <Minus className="w-3.5 h-3.5" />
+                        </button>
+                        <span className="text-xs sm:text-sm font-black tabular-nums">
+                          {cartQty}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleQtyChange(product.id, cartQty + 1)
+                          }
+                          aria-label="Increase quantity"
+                          className="w-7 h-7 rounded-full hover:bg-[#8EC5FF] hover:text-[#3B2418] flex items-center justify-center transition-colors cursor-pointer"
+                        >
+                          <Plus className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => handleAddToCart(product.id)}
+                        className="py-2.5 sm:py-3 bg-[#3B2418] hover:bg-[#8EC5FF] text-[#FFFFFF] hover:text-[#3B2418] flex items-center justify-center transition-colors cursor-pointer"
+                      >
+                        <span>Add to Cart</span>
+                      </button>
+                    )}
                   </div>
                 </div>
               );
@@ -543,68 +610,128 @@ export default function Home() {
       <section className="relative w-full bg-[#3B2418] text-[#F2E8DA] border-t border-[#3B2418]/10 py-16 sm:py-24 px-4 sm:px-6 md:px-10">
         <div className="max-w-6xl mx-auto">
           {/* Section Header */}
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-5 mb-8 sm:mb-10">
-            <div>
-              <h2 className="text-2xl sm:text-3xl md:text-[2.5rem] font-black uppercase tracking-tight text-white leading-tight">
+          <div className="flex items-end justify-between gap-3 mb-6 sm:mb-10">
+            <div className="min-w-0">
+              <h2 className="text-xl sm:text-3xl md:text-[2.5rem] font-black uppercase tracking-tight text-white leading-[1.08]">
                 Fresh Ideas &amp;{" "}
                 <span className="text-[#8EC5FF]">Moodboards.</span>
               </h2>
             </div>
 
-            <Link
-              href="/discover"
-              className="w-fit inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#F2E8DA] hover:bg-[#8EC5FF] text-[#3B2418] text-xs font-extrabold uppercase tracking-wider transition-all duration-200 shadow-sm group"
-            >
-              <span>Browse All Ideas</span>
-              <ArrowUpRight className="w-4 h-4 text-[#3B2418] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
-            </Link>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => slideIdeas("left")}
+                disabled={!canScrollLeft}
+                aria-label="Slide ideas left"
+                className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full border border-white/20 flex items-center justify-center transition-all cursor-pointer ${
+                  canScrollLeft
+                    ? "bg-white/10 hover:bg-[#8EC5FF] text-white hover:text-[#3B2418] active:scale-95"
+                    : "bg-white/5 text-white/30 cursor-not-allowed"
+                }`}
+              >
+                <ChevronLeft className="w-4 h-4 sm:w-5 sm:h-5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => slideIdeas("right")}
+                disabled={!canScrollRight}
+                aria-label="Slide ideas right"
+                className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full border border-white/20 flex items-center justify-center transition-all cursor-pointer ${
+                  canScrollRight
+                    ? "bg-white/10 hover:bg-[#8EC5FF] text-white hover:text-[#3B2418] active:scale-95"
+                    : "bg-white/5 text-white/30 cursor-not-allowed"
+                }`}
+              >
+                <ChevronRight className="w-4 h-4 sm:w-5 sm:h-5" />
+              </button>
+              <Link
+                href="/discover"
+                className="shrink-0 inline-flex items-center gap-1.5 px-4 py-2 sm:px-6 sm:py-3 rounded-full bg-[#F2E8DA] hover:bg-[#8EC5FF] text-[#3B2418] text-[11px] sm:text-xs font-extrabold uppercase tracking-wider transition-all duration-200 shadow-sm group"
+              >
+                <span className="sm:hidden">Ideas</span>
+                <span className="hidden sm:inline">Browse All Ideas</span>
+                <ArrowUpRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#3B2418] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
+              </Link>
+            </div>
           </div>
 
-          {/* 2-Per-Line Mobile / 4-Per-Line Desktop Ideas Grid */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
-            {CURATED_IDEAS.map((idea) => (
-              <Link
-                key={idea.id}
-                href={idea.href}
-                className="group relative w-full aspect-[4/5] overflow-hidden rounded-[24px] sm:rounded-[34px] border-[2px] border-white/15 bg-[#2A1910] shadow-[0_12px_28px_rgba(0,0,0,0.28)] hover:-translate-y-1.5 transition-all duration-300 block"
-              >
-                <img
-                  src={idea.image}
-                  alt={idea.title}
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                />
-
-                {/* Top Meta Pill */}
-                <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2 z-10">
-                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#3B2418]/85 backdrop-blur-md border border-white/15 text-[9px] sm:text-[10px] font-extrabold uppercase tracking-wider text-[#F2E8DA] truncate">
-                    <Sparkles className="w-2.5 h-2.5 text-[#8EC5FF] shrink-0" />
-                    <span className="truncate">{idea.tag}</span>
-                  </span>
-                </div>
-
-                {/* Bottom Espresso Gradient & Title */}
-                <div
-                  className="absolute inset-x-0 bottom-0 h-32 sm:h-36 pointer-events-none"
-                  style={{
-                    background:
-                      "linear-gradient(to top, rgba(31, 18, 11, 0.96) 15%, rgba(31, 18, 11, 0.65) 60%, transparent 100%)",
-                  }}
-                />
-                <div className="absolute inset-x-3.5 sm:inset-x-4 bottom-3.5 sm:bottom-4 z-10 flex items-end justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-[#8EC5FF] mb-0.5 truncate">
-                      {idea.meta}
-                    </p>
-                    <h3 className="text-xs sm:text-sm font-black leading-tight text-white line-clamp-2">
-                      {idea.title}
-                    </h3>
-                  </div>
-                  <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white/15 group-hover:bg-[#8EC5FF] text-white group-hover:text-[#3B2418] flex items-center justify-center shrink-0 transition-colors">
-                    <ArrowUpRight className="w-3.5 h-3.5" />
-                  </span>
-                </div>
-              </Link>
-            ))}
+          {/* GPU-Accelerated Transform Sliding Stacked Paper Deck */}
+          <div
+            ref={ideasViewportRef}
+            onTouchStart={(e) => {
+              touchStartX.current = e.touches[0].clientX;
+            }}
+            onTouchEnd={(e) => {
+              if (touchStartX.current === null) return;
+              const diff = touchStartX.current - e.changedTouches[0].clientX;
+              if (Math.abs(diff) > 40) {
+                slideIdeas(diff > 0 ? "right" : "left");
+              }
+              touchStartX.current = null;
+            }}
+            className="-mx-4 px-4 sm:mx-0 sm:px-0 overflow-hidden py-5 [mask-image:linear-gradient(to_right,transparent,black_2%,black_98%,transparent)]"
+          >
+            <div
+              ref={ideasTrackRef}
+              className="inline-flex gap-6 sm:gap-8 pr-4 will-change-transform"
+              style={{
+                transform: `translate3d(-${ideaOffset}px, 0, 0)`,
+                transition: "transform 780ms cubic-bezier(0.22, 1, 0.36, 1)",
+              }}
+            >
+              {CURATED_IDEAS.map((idea) => {
+                const isPinned = savedIdeaIds.includes(idea.id);
+                return (
+                  <Link
+                    key={idea.id}
+                    href={idea.href}
+                    className="group relative block shrink-0 w-[190px] sm:w-[235px]"
+                  >
+                    <div
+                      className={`absolute inset-0 rounded-[18px] transition-transform duration-300 ${
+                        isPinned
+                          ? "bg-[#8EC5FF] rotate-4 group-hover:rotate-6"
+                          : "bg-[#8EC5FF]/55 rotate-3 group-hover:rotate-6"
+                      }`}
+                    />
+                    <div className="absolute inset-0 rounded-[18px] bg-[#F2E8DA]/25 -rotate-2 group-hover:-rotate-4 transition-transform duration-300" />
+                    <div className="relative bg-white rounded-[18px] p-2.5 shadow-[0_14px_30px_rgba(0,0,0,0.28)]">
+                      <div className="relative aspect-[4/5] rounded-[12px] overflow-hidden mb-2.5 bg-[#F7F3ED]">
+                        <img
+                          src={idea.image}
+                          alt={idea.title}
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                        />
+                        <button
+                          type="button"
+                          onClick={(e) => handleToggleIdeaPin(e, idea.id)}
+                          aria-label={isPinned ? "Unpin idea" : "Pin idea"}
+                          className={`absolute top-2 right-2 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[9px] font-extrabold uppercase tracking-wider shadow-sm transition-all cursor-pointer z-10 ${
+                            isPinned
+                              ? "bg-[#8EC5FF] text-[#3B2418]"
+                              : "bg-[#3B2418]/85 hover:bg-[#8EC5FF] text-white hover:text-[#3B2418]"
+                          }`}
+                        >
+                          <Bookmark
+                            className={`w-2.5 h-2.5 ${
+                              isPinned ? "fill-[#3B2418]" : ""
+                            }`}
+                          />
+                          <span>{isPinned ? "Pinned" : "Pin It"}</span>
+                        </button>
+                      </div>
+                      <p className="text-[9px] font-extrabold uppercase tracking-wider text-[#2B7EA8] truncate">
+                        {idea.tag}
+                      </p>
+                      <h3 className="text-xs sm:text-sm font-black text-[#3B2418] truncate mt-0.5">
+                        {idea.title}
+                      </h3>
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
           </div>
         </div>
       </section>
@@ -613,27 +740,29 @@ export default function Home() {
       <section className="relative w-full bg-[#F2E8DA]/55 border-t border-[#3B2418]/10 py-16 sm:py-24 px-4 sm:px-6 md:px-10">
         <div className="max-w-6xl mx-auto">
           {/* Section Header */}
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-5 mb-8 sm:mb-10">
-            <div>
-              <h2 className="text-2xl sm:text-3xl md:text-[2.5rem] font-black uppercase tracking-tight text-[#3B2418] leading-tight">
-                Craft Stories &amp;{" "}
-                <span className="text-[#8EC5FF]">DIY Guides.</span>
+          <div className="flex items-end justify-between gap-3 mb-6 sm:mb-10">
+            <div className="min-w-0">
+              <h2 className="text-xl sm:text-3xl md:text-[2.5rem] font-black uppercase tracking-tight text-[#3B2418] leading-[1.08]">
+                Creator{" "}
+                <span className="underline decoration-[#8EC5FF] decoration-[3px] sm:decoration-4 underline-offset-[5px]">
+                  Spotlight.
+                </span>
               </h2>
             </div>
 
             <Link
               href="/discover"
-              className="w-fit inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#3B2418] hover:bg-[#8EC5FF] text-[#FFFFFF] hover:text-[#3B2418] text-xs font-extrabold uppercase tracking-wider transition-all duration-200 shadow-sm group"
+              className="shrink-0 inline-flex items-center gap-1.5 px-4 py-2 sm:px-6 sm:py-3 rounded-full bg-[#3B2418] hover:bg-[#8EC5FF] text-[#FFFFFF] hover:text-[#3B2418] text-[11px] sm:text-xs font-extrabold uppercase tracking-wider transition-all duration-200 shadow-sm group"
             >
-              <span>Explore Discover</span>
-              <ArrowUpRight className="w-4 h-4 text-[#8EC5FF] group-hover:text-[#3B2418] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
+              <span className="sm:hidden">Discover</span>
+              <span className="hidden sm:inline">Explore Discover</span>
+              <ArrowUpRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#8EC5FF] group-hover:text-[#3B2418] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
             </Link>
           </div>
 
           {/* 2-Per-Line Mobile / 4-Per-Line Desktop Instagram Reel Preview Grid (Split Save | Watch) */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
             {REEL_PREVIEWS.map((reel) => {
-              const isLiked = likedReels.includes(reel.slug);
               const igMatch = reel.instagramUrl?.match(
                 /instagram\.com\/(?:reel|p)\/([^/?#]+)/i
               );
@@ -691,23 +820,11 @@ export default function Home() {
                     </div>
                   </div>
 
-                  {/* Integrated 50/50 Split Footer (Save | Watch) */}
-                  <div className="grid grid-cols-2 border-t border-[#3B2418]/12 text-[10px] sm:text-xs font-extrabold uppercase shrink-0">
-                    <button
-                      type="button"
-                      onClick={(e) => handleToggleReelLike(e, reel.slug)}
-                      className="py-2.5 sm:py-3 bg-[#FBF8F4] hover:bg-white flex items-center justify-center gap-1.5 transition-colors border-r border-[#3B2418]/12 text-[#3B2418] cursor-pointer"
-                    >
-                      <Heart
-                        className={`w-3.5 h-3.5 ${
-                          isLiked ? "fill-[#8EC5FF] text-[#3B2418]" : ""
-                        }`}
-                      />
-                      <span>{isLiked ? "Saved" : "Save"}</span>
-                    </button>
+                  {/* Integrated Full-Width Watch Footer */}
+                  <div className="border-t border-[#3B2418]/12 text-[10px] sm:text-xs font-extrabold uppercase shrink-0">
                     <Link
                       href={`/discover/${reel.slug}`}
-                      className="py-2.5 sm:py-3 bg-[#3B2418] hover:bg-[#8EC5FF] text-[#FFFFFF] hover:text-[#3B2418] flex items-center justify-center gap-1.5 transition-colors"
+                      className="w-full py-2.5 sm:py-3 bg-[#8EC5FF] hover:bg-[#3B2418] text-[#3B2418] hover:text-[#FFFFFF] flex items-center justify-center gap-1.5 transition-colors"
                     >
                       <Play className="w-3 h-3 fill-current" />
                       <span>Watch</span>

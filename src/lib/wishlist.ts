@@ -2,6 +2,7 @@
 
 export const LIKED_REELS_KEY = "makersark_liked_reels";
 export const SAVED_PRODUCTS_KEY = "makersark_saved_products";
+export const SAVED_IDEAS_KEY = "makersark_saved_ideas";
 export const WISHLIST_EVENT = "makersark-wishlist-updated";
 
 function readList<T>(key: string): T[] {
@@ -49,5 +50,18 @@ export function toggleSavedProduct(id: number): number[] {
     ? current.filter((item) => item !== id)
     : [...current, id];
   writeList(SAVED_PRODUCTS_KEY, next);
+  return next;
+}
+
+export function getSavedIdeas(): number[] {
+  return readList<number>(SAVED_IDEAS_KEY);
+}
+
+export function toggleSavedIdea(id: number): number[] {
+  const current = getSavedIdeas();
+  const next = current.includes(id)
+    ? current.filter((item) => item !== id)
+    : [...current, id];
+  writeList(SAVED_IDEAS_KEY, next);
   return next;
 }

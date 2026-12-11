@@ -3,24 +3,32 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import Navbar from "@/components/Navbar";
-import { FEATURED_PRODUCTS, REEL_PREVIEWS } from "@/lib/catalog";
+import {
+  CURATED_IDEAS,
+  FEATURED_PRODUCTS,
+  REEL_PREVIEWS,
+} from "@/lib/catalog";
 import {
   WISHLIST_EVENT,
   getLikedReels,
+  getSavedIdeas,
   getSavedProducts,
   toggleLikedReel,
+  toggleSavedIdea,
   toggleSavedProduct,
 } from "@/lib/wishlist";
-import { ArrowUpRight, Heart, Play } from "lucide-react";
+import { ArrowUpRight, Bookmark, Heart, Play } from "lucide-react";
 
 export default function WishlistPage() {
   const [likedReelSlugs, setLikedReelSlugs] = useState<string[]>([]);
   const [savedProductIds, setSavedProductIds] = useState<number[]>([]);
+  const [savedIdeaIds, setSavedIdeaIds] = useState<number[]>([]);
 
   useEffect(() => {
     const sync = () => {
       setLikedReelSlugs(getLikedReels());
       setSavedProductIds(getSavedProducts());
+      setSavedIdeaIds(getSavedIdeas());
     };
     sync();
     window.addEventListener(WISHLIST_EVENT, sync);
@@ -33,8 +41,14 @@ export default function WishlistPage() {
   const savedProducts = FEATURED_PRODUCTS.filter((p) =>
     savedProductIds.includes(p.id)
   );
+  const savedIdeas = CURATED_IDEAS.filter((idea) =>
+    savedIdeaIds.includes(idea.id)
+  );
 
-  const isEmpty = likedReels.length === 0 && savedProducts.length === 0;
+  const isEmpty =
+    likedReels.length === 0 &&
+    savedProducts.length === 0 &&
+    savedIdeas.length === 0;
 
   return (
     <div className="min-h-screen w-full bg-[#FBF8F4] text-[#3B2418] selection:bg-[#8EC5FF] selection:text-[#3B2418]">
@@ -50,7 +64,7 @@ export default function WishlistPage() {
             </div>
             <h1 className="text-3xl sm:text-4xl font-black uppercase tracking-tight leading-tight">
               Your Saved{" "}
-              <span className="text-[#8EC5FF]">Reels &amp; Kits.</span>
+              <span className="text-[#8EC5FF]">Ideas &amp; Kits.</span>
             </h1>
           </div>
 
@@ -72,14 +86,14 @@ export default function WishlistPage() {
               Your Wishlist is Empty
             </h2>
             <p className="text-sm text-[#3B2418]/70 max-w-md mx-auto mb-6">
-              Tap the heart icon on any video reel or product card to save it
-              here for quick access later.
+              Tap Save on any product or Pin It on any moodboard idea to keep
+              them here for quick access later.
             </p>
             <Link
               href="/"
               className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#3B2418] hover:bg-[#8EC5FF] text-white hover:text-[#3B2418] text-xs font-extrabold uppercase tracking-wider transition-colors"
             >
-              <span>Browse Reels &amp; Products</span>
+              <span>Browse Ideas &amp; Products</span>
               <ArrowUpRight className="w-4 h-4" />
             </Link>
           </div>
@@ -212,6 +226,59 @@ export default function WishlistPage() {
                         >
                           <span>View</span>
                         </Link>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {/* Pinned Ideas & Moodboards */}
+            {savedIdeas.length > 0 && (
+              <section>
+                <div className="flex items-center justify-between mb-5">
+                  <h2 className="text-lg sm:text-xl font-black uppercase tracking-tight">
+                    Pinned Ideas &amp; Moodboards ({savedIdeas.length})
+                  </h2>
+                </div>
+
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-7">
+                  {savedIdeas.map((idea) => (
+                    <div key={idea.id} className="group relative">
+                      <div className="absolute inset-0 rounded-[18px] bg-[#8EC5FF]/45 rotate-3 group-hover:rotate-5 transition-transform duration-300" />
+                      <div className="absolute inset-0 rounded-[18px] bg-[#3B2418]/12 -rotate-2 group-hover:-rotate-4 transition-transform duration-300" />
+                      <div className="relative bg-white rounded-[18px] p-2.5 shadow-[0_10px_26px_rgba(59,36,24,0.10)]">
+                        <Link
+                          href={idea.href}
+                          className="block aspect-[4/5] rounded-[12px] overflow-hidden mb-2.5 bg-[#F7F3ED]"
+                        >
+                          <img
+                            src={idea.image}
+                            alt={idea.title}
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                          />
+                        </Link>
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="text-[9px] font-extrabold uppercase tracking-wider text-[#2B7EA8] truncate">
+                              {idea.tag}
+                            </p>
+                            <h3 className="text-xs sm:text-sm font-black text-[#3B2418] truncate">
+                              {idea.title}
+                            </h3>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setSavedIdeaIds(toggleSavedIdea(idea.id))
+                            }
+                            aria-label="Remove pinned idea"
+                            className="px-2.5 py-1 rounded-full bg-[#8EC5FF] text-[#3B2418] text-[9px] font-extrabold uppercase inline-flex items-center gap-1 shrink-0 cursor-pointer"
+                          >
+                            <Bookmark className="w-2.5 h-2.5 fill-[#3B2418]" />
+                            <span>Pinned</span>
+                          </button>
+                        </div>
                       </div>
                     </div>
                   ))}

@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import {
   WISHLIST_EVENT,
   getLikedReels,
+  getSavedIdeas,
   getSavedProducts,
 } from "@/lib/wishlist";
 import {
@@ -45,7 +46,11 @@ export default function BottomNav() {
 
   useEffect(() => {
     const syncWishlistCount = () => {
-      setWishlistCount(getLikedReels().length + getSavedProducts().length);
+      setWishlistCount(
+        getLikedReels().length +
+          getSavedProducts().length +
+          getSavedIdeas().length
+      );
     };
     syncWishlistCount();
     window.addEventListener(WISHLIST_EVENT, syncWishlistCount);
