@@ -77,7 +77,14 @@ export default function CookieConsent() {
             </h3>
             <p className="text-[11px] text-[#3B2418]/70 leading-relaxed mt-1">
               We use essential cookies to keep your shopping bag, wishlist pins,
-              and studio experience smooth.
+              and studio experience smooth.{" "}
+              <a href="/privacy" className="underline font-bold text-[#3B2418]">
+                Privacy
+              </a>{" "}
+              ·{" "}
+              <a href="/terms" className="underline font-bold text-[#3B2418]">
+                Terms
+              </a>
             </p>
           </div>
         </div>

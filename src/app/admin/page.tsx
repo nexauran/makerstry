@@ -275,10 +275,11 @@ export default function AdminOverviewPage() {
                   >
                     <div>
                       <span className="font-black text-[#3B2418] mr-2">
-                        {order.order_number}
+                        {order.order_code}
                       </span>
                       <span className="text-[#6E5649]">
-                        {order.customer_name} ({order.customer_email})
+                        {order.customer_name || "Guest"} (
+                        {order.customer_email || "No email"})
                       </span>
                     </div>
                     <div className="flex items-center gap-3">

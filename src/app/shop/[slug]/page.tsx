@@ -16,7 +16,7 @@ import {
   Sparkles,
 } from "lucide-react";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 export function generateStaticParams() {
   return FEATURED_PRODUCTS.map((product) => ({

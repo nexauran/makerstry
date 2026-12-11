@@ -25,6 +25,8 @@ import {
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { supabase } from "@/lib/supabase";
+import { trackEvent } from "@/lib/analytics";
+import { notifyToast } from "@/lib/toast";
 import { CART_EVENT, getCartItems } from "@/lib/cart";
 import {
   WISHLIST_EVENT,
@@ -335,17 +337,21 @@ export default function AccountPage() {
       return;
     }
 
-    fetch("/api/email", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        type: "welcome",
-        name: resolvedName,
-        email: email.trim(),
-      }),
-    }).catch(() => {});
-
     if (data.user && data.session) {
+      trackEvent("signup", { method: "email" });
+      fetch("/api/email", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${data.session.access_token}`,
+        },
+        body: JSON.stringify({
+          type: "welcome",
+          name: resolvedName,
+          email: email.trim(),
+        }),
+      }).catch(() => {});
+
       await supabase.from("profiles").upsert({
         id: data.user.id,
         full_name: resolvedName,
@@ -367,6 +373,29 @@ export default function AccountPage() {
     setAuthLoading(false);
   };
 
+  const handleExportData = async () => {
+    if (!supabase) return;
+    const { data: sessionData } = await supabase.auth.getSession();
+    const token = sessionData.session?.access_token;
+    if (!token) return;
+
+    const res = await fetch("/api/account/export", {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!res.ok) {
+      notifyToast("Could not export data right now.", "error");
+      return;
+    }
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "makersark-my-data.json";
+    a.click();
+    URL.revokeObjectURL(url);
+    notifyToast("Your MakersArk data export has started.", "success");
+  };
+
   const handleSignOut = async () => {
     if (supabase) {
       await supabase.auth.signOut();
@@ -385,7 +414,7 @@ export default function AccountPage() {
     <div className="min-h-screen w-full bg-[#FBF8F4] text-[#3B2418] flex flex-col selection:bg-[#8EC5FF] selection:text-[#3B2418]">
       <Navbar />
 
-      <main className="flex-1 w-full">
+      <main id="main-content" className="flex-1 w-full">
         {currentUser && authMode !== "reset" ? (
           /* Logged-In Maker Studio Dashboard */
           <section className="w-full pt-28 sm:pt-32 pb-16 px-4 sm:px-6 md:px-10">
@@ -441,6 +470,13 @@ export default function AccountPage() {
                       <span>Shop</span>
                       <ArrowRight className="w-3.5 h-3.5" />
                     </Link>
+                    <button
+                      type="button"
+                      onClick={() => void handleExportData()}
+                      className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-white/10 hover:bg-white text-white hover:text-[#3B2418] border border-white/15 text-xs font-extrabold uppercase tracking-wider transition-colors cursor-pointer"
+                    >
+                      <span>Export Data</span>
+                    </button>
                     <button
                       type="button"
                       onClick={handleSignOut}

@@ -73,15 +73,28 @@ export default function MyOrderPage() {
   const [statusFilter, setStatusFilter] = useState<"all" | OrderStatus>("all");
   const [reorderedId, setReorderedId] = useState<string | null>(null);
   const [orders, setOrders] = useState<StudioOrder[]>(SAMPLE_ORDERS);
+  const [loadingOrders, setLoadingOrders] = useState(true);
+  const [isSignedIn, setIsSignedIn] = useState(false);
 
   useEffect(() => {
-    if (!supabase) return;
+    if (!supabase) {
+      setLoadingOrders(false);
+      return;
+    }
     let active = true;
 
     const loadOrders = async () => {
+      setLoadingOrders(true);
       const { data: userData } = await supabase!.auth.getUser();
-      if (!userData.user) return;
+      if (!active) return;
 
+      if (!userData.user) {
+        setIsSignedIn(false);
+        setLoadingOrders(false);
+        return;
+      }
+
+      setIsSignedIn(true);
       const { data: rows } = await supabase!
         .from("orders")
         .select(
@@ -90,7 +103,13 @@ export default function MyOrderPage() {
         .eq("user_id", userData.user.id)
         .order("created_at", { ascending: false });
 
-      if (!active || !rows || rows.length === 0) return;
+      if (!active) return;
+
+      if (!rows || rows.length === 0) {
+        setOrders([]);
+        setLoadingOrders(false);
+        return;
+      }
 
       const mapped: StudioOrder[] = rows.map((row) => {
         const isDelivered = row.status === "delivered";
@@ -124,7 +143,8 @@ export default function MyOrderPage() {
         };
       });
 
-      setOrders([...mapped, ...SAMPLE_ORDERS]);
+      setOrders(mapped);
+      setLoadingOrders(false);
     };
 
     loadOrders();
@@ -159,7 +179,7 @@ export default function MyOrderPage() {
     <div className="min-h-screen w-full bg-[#FBF8F4] text-[#3B2418] flex flex-col selection:bg-[#8EC5FF] selection:text-[#3B2418]">
       <Navbar />
 
-      <main className="flex-1 w-full">
+      <main id="main-content" className="flex-1 w-full">
         {/* Editorial Hero + Order Lookup */}
         <section className="relative w-full overflow-hidden bg-[#FBF8F4] pt-28 sm:pt-32 pb-10 sm:pb-14 px-4 sm:px-6 md:px-10 border-b border-[#3B2418]/10">
           <img
@@ -250,16 +270,29 @@ export default function MyOrderPage() {
               </span>
             </div>
 
-            {filteredOrders.length === 0 ? (
+            {loadingOrders ? (
+              <div className="space-y-4" aria-label="Loading orders">
+                {[1, 2].map((n) => (
+                  <div
+                    key={n}
+                    className="h-44 rounded-[26px] bg-white border border-[#3B2418]/10 animate-pulse"
+                  />
+                ))}
+              </div>
+            ) : filteredOrders.length === 0 ? (
               <div className="rounded-[28px] bg-white border border-[#3B2418]/10 p-10 sm:p-14 text-center shadow-xs space-y-4">
                 <div className="w-12 h-12 rounded-full bg-[#F2E8DA] flex items-center justify-center mx-auto">
                   <Package className="w-5 h-5 text-[#3B2418]" />
                 </div>
                 <h2 className="text-xl font-black uppercase tracking-tight">
-                  No Matching Orders
+                  {isSignedIn && orders.length === 0
+                    ? "No Orders Yet"
+                    : "No Matching Orders"}
                 </h2>
                 <p className="text-xs sm:text-sm text-[#3B2418]/65 max-w-sm mx-auto">
-                  We couldn&apos;t find an order matching your filter. Try clearing the search or explore our shop.
+                  {isSignedIn && orders.length === 0
+                    ? "Once you place an order from the MakersArk Shop, you can track packing and delivery right here."
+                    : "We couldn't find an order matching your filter. Try clearing the search or explore our shop."}
                 </p>
                 <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
                   <button

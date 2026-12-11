@@ -5,6 +5,9 @@ import Link from "next/link";
 import Navbar from "@/components/Navbar";
 import { FEATURED_PRODUCTS } from "@/lib/catalog";
 import { supabase } from "@/lib/supabase";
+import { trackEvent } from "@/lib/analytics";
+import { notifyToast } from "@/lib/toast";
+import { fetchWithRetry } from "@/lib/fetchWithRetry";
 import {
   CART_EVENT,
   CartItem,
@@ -67,9 +70,9 @@ export default function CartPage() {
     if (enrichedItems.length === 0 || checkingOut) return;
     setCheckingOut(true);
 
-    const orderCode = `MA-${Math.floor(1000 + Math.random() * 9000)}`;
     let customerEmail: string | undefined;
     let customerName: string | undefined;
+    let accessToken: string | undefined;
 
     try {
       const stored = localStorage.getItem("gcollection_user");
@@ -83,66 +86,65 @@ export default function CartPage() {
     }
 
     if (supabase) {
-      const { data: userData } = await supabase.auth.getUser();
-      const user = userData.user;
+      const { data: sessionData } = await supabase.auth.getSession();
+      accessToken = sessionData.session?.access_token;
+      const user = sessionData.session?.user;
       if (user?.email) customerEmail = user.email;
       if (user?.user_metadata?.full_name) {
         customerName = user.user_metadata.full_name as string;
       }
-
-      const { data: orderRow, error: orderError } = await supabase
-        .from("orders")
-        .insert({
-          order_code: orderCode,
-          user_id: user?.id ?? null,
-          customer_name: customerName ?? null,
-          customer_email: customerEmail ?? null,
-          status: "order_placed",
-          total_amount: total,
-        })
-        .select("id")
-        .single();
-
-      if (!orderError && orderRow) {
-        await supabase.from("order_items").insert(
-          enrichedItems.map((item) => ({
-            order_id: orderRow.id,
-            product_id: item.product.id,
-            qty: item.qty,
-            unit_price: item.product.price,
-          }))
-        );
-      }
     }
 
-    fetch("/api/email", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        type: "order",
-        orderCode,
-        email: customerEmail,
-        name: customerName,
-        total,
-        items: enrichedItems.map((item) => ({
-          title: item.product.title,
-          qty: item.qty,
-          price: item.product.price,
-        })),
-      }),
-    }).catch(() => {});
+    try {
+      const res = await fetchWithRetry("/api/orders", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+        },
+        body: JSON.stringify({
+          items: enrichedItems.map((item) => ({
+            productId: item.product.id,
+            qty: item.qty,
+          })),
+          customerName,
+          customerEmail,
+          destination: "India",
+        }),
+      });
 
-    setPlacedOrderCode(orderCode);
-    clearCart();
-    setCheckingOut(false);
-    setCheckedOut(true);
+      const data = (await res.json()) as {
+        ok: boolean;
+        orderCode?: string;
+        totalAmount?: number;
+        error?: string;
+      };
+
+      if (!res.ok || !data.ok || !data.orderCode) {
+        notifyToast(data.error || "Checkout failed. Please try again.", "error");
+        setCheckingOut(false);
+        return;
+      }
+
+      trackEvent("purchase", {
+        order_code: data.orderCode,
+        total_amount: data.totalAmount ?? total,
+      });
+      notifyToast(`Order #${data.orderCode} confirmed!`, "success");
+      setPlacedOrderCode(data.orderCode);
+      clearCart();
+      setCheckingOut(false);
+      setCheckedOut(true);
+    } catch {
+      setCheckingOut(false);
+    }
   };
 
   return (
     <div className="min-h-screen w-full bg-[#FBF8F4] text-[#3B2418] selection:bg-[#8EC5FF] selection:text-[#3B2418]">
       <Navbar />
 
-      <main className="max-w-6xl mx-auto pt-28 sm:pt-32 pb-28 px-4 sm:px-6 md:px-10">
+      <main id="main-content" className="max-w-6xl mx-auto pt-28 sm:pt-32 pb-28 px-4 sm:px-6 md:px-10">
         {/* Header */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
           <div>

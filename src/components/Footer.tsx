@@ -217,7 +217,13 @@ export default function Footer() {
           <span>
             &copy; {new Date().getFullYear()} Makers Ark. All rights reserved.
           </span>
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center justify-center gap-4">
+            <Link href="/privacy" className="hover:text-white underline underline-offset-4 transition-colors">
+              Privacy Policy
+            </Link>
+            <Link href="/terms" className="hover:text-white underline underline-offset-4 transition-colors">
+              Terms
+            </Link>
             <button
               type="button"
               onClick={() => window.dispatchEvent(new Event(COOKIE_RESET_EVENT))}

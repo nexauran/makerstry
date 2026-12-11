@@ -77,9 +77,13 @@ export default function AuthCallbackPage() {
       });
 
       if (!existingProfile && user.email) {
+        const token = sessionData.session?.access_token;
         fetch("/api/email", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
           body: JSON.stringify({
             type: "welcome",
             name: fullName,

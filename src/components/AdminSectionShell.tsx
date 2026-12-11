@@ -7,21 +7,25 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { supabase } from "@/lib/supabase";
 
+export interface OrderItemRow {
+  id: string;
+  product_id: number;
+  qty: number;
+  unit_price: number;
+  title?: string;
+}
+
 export interface OrderRow {
   id: string;
-  order_number: string;
-  customer_name: string;
-  customer_email: string;
+  order_code: string;
+  customer_name: string | null;
+  customer_email: string | null;
   customer_phone: string | null;
   shipping_address: string | null;
   city: string | null;
   pincode: string | null;
-  items: Array<{
-    title: string;
-    qty: number;
-    price: number;
-    category?: string;
-  }>;
+  destination: string;
+  order_items?: OrderItemRow[];
   total_amount: number;
   status: string;
   created_at: string;
@@ -81,16 +85,39 @@ export async function checkIsAdminUser(): Promise<{
   return { isAdmin: Boolean(adminCheck), email };
 }
 
+const IMAGE_MIME_EXT: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+};
+
+const VIDEO_MIME_EXT: Record<string, string> = {
+  "video/mp4": "mp4",
+  "video/webm": "webm",
+};
+
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024; // 5 MB
+const MAX_VIDEO_BYTES = 25 * 1024 * 1024; // 25 MB
+
 export async function uploadCmsMedia(
   file: File,
   folder: "products" | "ideas" | "reels" | "videos"
 ): Promise<string | null> {
   if (!supabase) return null;
-  const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";
+
+  const isVideo = folder === "videos";
+  const allowedMap = isVideo ? VIDEO_MIME_EXT : IMAGE_MIME_EXT;
+  const maxBytes = isVideo ? MAX_VIDEO_BYTES : MAX_IMAGE_BYTES;
+  const ext = allowedMap[file.type];
+
+  if (!ext || file.size <= 0 || file.size > maxBytes) {
+    return null;
+  }
+
   const filePath = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
   const { error } = await supabase.storage
     .from("cms-media")
-    .upload(filePath, file, { upsert: true, contentType: file.type });
+    .upload(filePath, file, { upsert: false, contentType: file.type });
   if (error) return null;
   const { data } = supabase.storage.from("cms-media").getPublicUrl(filePath);
   return data?.publicUrl ?? null;
@@ -265,7 +292,7 @@ export function AdminSectionShell({
     <div className="min-h-screen w-full bg-[#FBF8F4] text-[#3B2418] flex flex-col selection:bg-[#8EC5FF] selection:text-[#3B2418]">
       <Navbar />
 
-      <main className="flex-1 w-full pt-24 sm:pt-28 pb-24 px-4 sm:px-6 md:px-10">
+      <main id="main-content" className="flex-1 w-full pt-24 sm:pt-28 pb-24 px-4 sm:px-6 md:px-10">
         <div className="max-w-6xl mx-auto space-y-6">
           <div className="relative overflow-hidden rounded-[28px] sm:rounded-[34px] bg-[#3B2418] text-white p-6 sm:p-9 shadow-[0_24px_60px_-20px_rgba(59,36,24,0.45)]">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-5">

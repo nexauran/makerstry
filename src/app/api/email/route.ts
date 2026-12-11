@@ -1,145 +1,180 @@
 import { NextResponse } from "next/server";
+import { createClient } from "@supabase/supabase-js";
+import { z } from "zod";
 import { EMAIL_SENDERS, STUDIO_INBOX, resend } from "@/lib/resend";
+import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
 import {
   buildContactAdminEmail,
   buildCreatorAdminEmail,
   buildNewsletterEmail,
-  buildOrderAdminEmail,
-  buildOrderCustomerEmail,
   buildWelcomeEmail,
 } from "@/lib/email-templates";
 
-type EmailPayload =
-  | {
-      type: "welcome";
-      name: string;
-      email: string;
-    }
-  | {
-      type: "newsletter";
-      email: string;
-    }
-  | {
-      type: "contact";
-      topic: string;
-      name: string;
-      email: string;
-      orderId?: string;
-      message: string;
-    }
-  | {
-      type: "creator";
-      specialty: string;
-      name: string;
-      email: string;
-      handle: string;
-      pitch?: string;
-    }
-  | {
-      type: "order";
-      orderCode: string;
-      email?: string;
-      name?: string;
-      total: number;
-      items?: { title: string; qty: number; price: number }[];
-    };
+const EmailSchema = z.discriminatedUnion("type", [
+  z.object({
+    type: z.literal("welcome"),
+    name: z.string().trim().min(1).max(100),
+    email: z.string().trim().email().max(180),
+  }),
+  z.object({
+    type: z.literal("newsletter"),
+    email: z.string().trim().email().max(180),
+  }),
+  z.object({
+    type: z.literal("contact"),
+    topic: z.string().trim().min(1).max(80),
+    name: z.string().trim().min(1).max(100),
+    email: z.string().trim().email().max(180),
+    orderId: z.string().trim().max(40).optional(),
+    message: z.string().trim().min(1).max(3000),
+  }),
+  z.object({
+    type: z.literal("creator"),
+    specialty: z.string().trim().min(1).max(80),
+    name: z.string().trim().min(1).max(100),
+    email: z.string().trim().email().max(180),
+    handle: z.string().trim().min(1).max(120),
+    pitch: z.string().trim().max(2000).optional(),
+  }),
+]);
 
 export async function POST(req: Request) {
   try {
-    const body = (await req.json()) as EmailPayload;
+    const ip = getClientIp(req);
+    const ipRate = checkRateLimit(`email:ip:${ip}`, 10, 15 * 60 * 1000);
+    if (!ipRate.allowed) {
+      return NextResponse.json(
+        { ok: false, error: "Too many requests. Please wait a moment." },
+        { status: 429, headers: { "Retry-After": String(ipRate.retryAfterSec) } }
+      );
+    }
+
+    const parsed = EmailSchema.safeParse(await req.json());
+    if (!parsed.success) {
+      return NextResponse.json(
+        { ok: false, error: "Invalid email request payload." },
+        { status: 400 }
+      );
+    }
+
+    const body = parsed.data;
+    const targetEmail = body.email.toLowerCase();
+
+    // Require authenticated user matching targetEmail for welcome emails
+    if (body.type === "welcome") {
+      const authHeader = req.headers.get("authorization");
+      const token = authHeader?.startsWith("Bearer ") ? authHeader.slice(7) : "";
+      const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
+      const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "";
+      if (!token || !url || !key) {
+        return NextResponse.json(
+          { ok: false, error: "Authentication required." },
+          { status: 401 }
+        );
+      }
+      const supabase = createClient(url, key, {
+        global: { headers: { Authorization: `Bearer ${token}` } },
+        auth: { autoRefreshToken: false, persistSession: false },
+      });
+      const { data: userData } = await supabase.auth.getUser(token);
+      if (userData.user?.email?.toLowerCase() !== targetEmail) {
+        return NextResponse.json(
+          { ok: false, error: "Forbidden." },
+          { status: 403 }
+        );
+      }
+    }
+
+    const emailRate = checkRateLimit(
+      `email:addr:${targetEmail}`,
+      3,
+      15 * 60 * 1000
+    );
+    if (!emailRate.allowed) {
+      return NextResponse.json(
+        { ok: false, error: "Too many emails sent to this address recently." },
+        {
+          status: 429,
+          headers: { "Retry-After": String(emailRate.retryAfterSec) },
+        }
+      );
+    }
 
     if (!resend) {
-      return NextResponse.json({
-        ok: true,
-        skipped: true,
-        reason: "RESEND_API_KEY is not configured yet in .env.local",
-      });
+      return NextResponse.json({ ok: true, skipped: true });
     }
 
     if (body.type === "welcome") {
       const { error } = await resend.emails.send({
         from: EMAIL_SENDERS.welcome,
-        to: [body.email],
+        to: [targetEmail],
         subject: "Welcome to MakersArk Studio",
         html: buildWelcomeEmail(body.name),
-        text: `Hi ${body.name || "Maker"}, welcome to MakersArk Studio!`,
+        text: `Hi ${body.name}, welcome to MakersArk Studio!`,
       });
       if (error) {
-        return NextResponse.json({ ok: false, error: error.message }, { status: 502 });
+        console.error("Resend welcome error:", error.message);
+        return NextResponse.json(
+          { ok: false, error: "Unable to send email right now." },
+          { status: 502 }
+        );
       }
     } else if (body.type === "newsletter") {
       const { error } = await resend.emails.send({
         from: EMAIL_SENDERS.newsletter,
-        to: [body.email],
+        to: [targetEmail],
         subject: "You're on the MakersArk Studio Dispatch",
         html: buildNewsletterEmail(),
         text: "Thank you for subscribing to Letters from the Ark.",
       });
       if (error) {
-        return NextResponse.json({ ok: false, error: error.message }, { status: 502 });
+        console.error("Resend newsletter error:", error.message);
+        return NextResponse.json(
+          { ok: false, error: "Unable to send email right now." },
+          { status: 502 }
+        );
       }
     } else if (body.type === "contact") {
       const { error } = await resend.emails.send({
         from: EMAIL_SENDERS.contact,
         to: [STUDIO_INBOX],
-        replyTo: body.email,
+        replyTo: targetEmail,
         subject: `[Contact · ${body.topic}] from ${body.name}`,
-        html: buildContactAdminEmail(body),
-        text: `${body.topic} inquiry from ${body.name} (${body.email}): ${body.message}`,
+        html: buildContactAdminEmail({
+          topic: body.topic,
+          name: body.name,
+          email: targetEmail,
+          orderId: body.orderId || undefined,
+          message: body.message,
+        }),
+        text: `${body.topic} inquiry from ${body.name} (${targetEmail}): ${body.message}`,
       });
       if (error) {
-        return NextResponse.json({ ok: false, error: error.message }, { status: 502 });
+        console.error("Resend contact error:", error.message);
+        return NextResponse.json(
+          { ok: false, error: "Unable to send email right now." },
+          { status: 502 }
+        );
       }
     } else if (body.type === "creator") {
       const { error } = await resend.emails.send({
         from: EMAIL_SENDERS.creator,
         to: [STUDIO_INBOX],
-        replyTo: body.email,
+        replyTo: targetEmail,
         subject: `[Creator Application · ${body.specialty}] ${body.name}`,
-        html: buildCreatorAdminEmail(body),
+        html: buildCreatorAdminEmail({
+          specialty: body.specialty,
+          name: body.name,
+          email: targetEmail,
+          handle: body.handle,
+          pitch: body.pitch || undefined,
+        }),
         text: `Creator application from ${body.name} (${body.handle}, ${body.specialty})`,
       });
       if (error) {
-        return NextResponse.json({ ok: false, error: error.message }, { status: 502 });
-      }
-    } else if (body.type === "order") {
-      const itemsText =
-        body.items && body.items.length > 0
-          ? body.items
-              .map(
-                (it) => `- ${it.title} × ${it.qty} (₹${it.price * it.qty})`
-              )
-              .join("\n")
-          : "";
-
-      const sends = [
-        resend.emails.send({
-          from: EMAIL_SENDERS.order,
-          to: [STUDIO_INBOX],
-          replyTo: body.email || undefined,
-          subject: `[New Order #${body.orderCode}] ₹${body.total}`,
-          html: buildOrderAdminEmail(body),
-          text: `New order #${body.orderCode} from ${body.name || "Guest"} (${body.email || "N/A"}) · ₹${body.total}\n${itemsText}`,
-        }),
-      ];
-
-      if (body.email) {
-        sends.push(
-          resend.emails.send({
-            from: EMAIL_SENDERS.order,
-            to: [body.email],
-            subject: `MakersArk Order #${body.orderCode} Confirmed`,
-            html: buildOrderCustomerEmail(body),
-            text: `Thank you for your MakersArk order #${body.orderCode} (₹${body.total}).\n${itemsText}`,
-          })
-        );
-      }
-
-      const results = await Promise.all(sends);
-      const firstError = results.find((r) => r.error !== null);
-      if (firstError?.error) {
+        console.error("Resend creator error:", error.message);
         return NextResponse.json(
-          { ok: false, error: firstError.error.message },
+          { ok: false, error: "Unable to send email right now." },
           { status: 502 }
         );
       }
@@ -149,7 +184,7 @@ export async function POST(req: Request) {
   } catch (error) {
     console.error("Resend email error:", error);
     return NextResponse.json(
-      { ok: false, error: "Failed to send email" },
+      { ok: false, error: "Failed to send email." },
       { status: 500 }
     );
   }

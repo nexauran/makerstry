@@ -3,17 +3,31 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { AdminSectionShell, type OrderRow } from "@/components/AdminSectionShell";
 import { supabase } from "@/lib/supabase";
+import { getProducts } from "@/sanity/lib/queries";
 
 export default function AdminOrdersPage() {
   const [orders, setOrders] = useState<OrderRow[]>([]);
 
   const loadOrders = useCallback(async () => {
     if (!supabase) return;
-    const { data } = await supabase
-      .from("orders")
-      .select("*")
-      .order("created_at", { ascending: false });
-    if (data) setOrders(data as OrderRow[]);
+    const [{ data }, products] = await Promise.all([
+      supabase
+        .from("orders")
+        .select("*, order_items(id, product_id, qty, unit_price)")
+        .order("created_at", { ascending: false }),
+      getProducts(),
+    ]);
+    if (data) {
+      const titleMap = new Map(products.map((p) => [p.id, p.title]));
+      const mapped = (data as OrderRow[]).map((order) => ({
+        ...order,
+        order_items: (order.order_items ?? []).map((item) => ({
+          ...item,
+          title: titleMap.get(item.product_id) ?? `Product #${item.product_id}`,
+        })),
+      }));
+      setOrders(mapped);
+    }
   }, []);
 
   useEffect(() => {
@@ -49,7 +63,7 @@ export default function AdminOrdersPage() {
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#3B2418]/10 pb-3">
                   <div>
                     <span className="text-sm font-black uppercase tracking-tight text-[#3B2418]">
-                      {order.order_number}
+                      {order.order_code}
                     </span>
                     <span className="text-xs text-[#6E5649] ml-3">
                       {new Date(order.created_at).toLocaleString()}
@@ -66,7 +80,7 @@ export default function AdminOrdersPage() {
                       }
                       className="rounded-full px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-wider bg-[#FBF8F4] border border-[#3B2418]/15 text-[#3B2418]"
                     >
-                      <option value="pending">Pending</option>
+                      <option value="order_placed">Order Placed</option>
                       <option value="confirmed">Confirmed</option>
                       <option value="shipped">Shipped</option>
                       <option value="delivered">Delivered</option>
@@ -77,28 +91,35 @@ export default function AdminOrdersPage() {
                 <div className="grid sm:grid-cols-2 gap-4 text-xs text-[#6E5649]">
                   <div>
                     <p className="font-bold text-[#3B2418]">
-                      {order.customer_name} ({order.customer_email})
+                      {order.customer_name || "Guest Maker"} (
+                      {order.customer_email || "No email"})
                     </p>
                     {order.customer_phone && <p>Phone: {order.customer_phone}</p>}
-                    {order.shipping_address && (
+                    {order.shipping_address ? (
                       <p>
                         {order.shipping_address}
                         {order.city ? `, ${order.city}` : ""}
                         {order.pincode ? ` - ${order.pincode}` : ""}
                       </p>
+                    ) : (
+                      <p>Destination: {order.destination}</p>
                     )}
                   </div>
                   <div className="space-y-1">
-                    {order.items?.map((item, idx) => (
-                      <div key={idx} className="flex justify-between">
-                        <span>
-                          {item.title} × {item.qty}
-                        </span>
-                        <span className="font-semibold text-[#3B2418]">
-                          ₹{(item.price * item.qty).toLocaleString("en-IN")}
-                        </span>
-                      </div>
-                    ))}
+                    {order.order_items && order.order_items.length > 0 ? (
+                      order.order_items.map((item) => (
+                        <div key={item.id} className="flex justify-between">
+                          <span>
+                            {item.title} × {item.qty}
+                          </span>
+                          <span className="font-semibold text-[#3B2418]">
+                            ₹{(item.unit_price * item.qty).toLocaleString("en-IN")}
+                          </span>
+                        </div>
+                      ))
+                    ) : (
+                      <p className="text-[#8E7364]">No line items recorded.</p>
+                    )}
                   </div>
                 </div>
               </div>

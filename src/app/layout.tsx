@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { Montserrat } from "next/font/google";
 import BottomNav from "@/components/BottomNav";
 import CookieConsent from "@/components/CookieConsent";
+import OfflineBanner from "@/components/OfflineBanner";
+import ToastHost from "@/components/ToastHost";
 import "./globals.css";
 
 const montserrat = Montserrat({
@@ -49,7 +51,15 @@ export default function RootLayout({
         className="min-h-full flex flex-col bg-[#F2E8DA] text-[#3B2418] font-sans selection:bg-[#8EC5FF] selection:text-[#3B2418]"
         suppressHydrationWarning
       >
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:px-4 focus:py-2 focus:rounded-full focus:bg-[#3B2418] focus:text-white focus:text-xs focus:font-extrabold focus:uppercase focus:tracking-wider"
+        >
+          Skip to main content
+        </a>
+        <OfflineBanner />
         {children}
+        <ToastHost />
         <CookieConsent />
         <BottomNav />
       </body>

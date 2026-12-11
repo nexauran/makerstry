@@ -1,5 +1,4 @@
 import { supabase } from "@/lib/supabase";
-import { sanityClient } from "@/sanity/lib/client";
 import {
   CURATED_IDEAS,
   FEATURED_PRODUCTS,
@@ -29,51 +28,6 @@ export async function getProducts(): Promise<ProductItem[]> {
           highlights: Array.isArray(d.highlights)
             ? (d.highlights as string[])
             : [],
-        }));
-      }
-    } catch {
-      // fall through
-    }
-  }
-
-  if (sanityClient) {
-    try {
-      const docs = await sanityClient.fetch<
-        Array<{
-          numericId: number;
-          title: string;
-          slug: string;
-          category: string;
-          price: number;
-          badge?: string;
-          imageUrl?: string;
-          description?: string;
-          highlights?: string[];
-        }>
-      >(
-        `*[_type == "product"] | order(numericId asc) {
-          numericId,
-          title,
-          "slug": slug.current,
-          category,
-          price,
-          badge,
-          "imageUrl": image.asset->url,
-          description,
-          highlights
-        }`
-      );
-      if (docs && docs.length > 0) {
-        return docs.map((d, idx) => ({
-          id: d.numericId || idx + 1,
-          slug: d.slug,
-          title: d.title,
-          category: d.category,
-          price: d.price,
-          badge: d.badge || "Studio Pick",
-          image: d.imageUrl || "/hero/hero-bg-1.jpg",
-          description: d.description || "",
-          highlights: d.highlights || [],
         }));
       }
     } catch {
@@ -115,52 +69,6 @@ export async function getIdeas(): Promise<IdeaItem[]> {
     }
   }
 
-  if (sanityClient) {
-    try {
-      const docs = await sanityClient.fetch<
-        Array<{
-          numericId: number;
-          title: string;
-          slug: string;
-          tag: string;
-          meta?: string;
-          imageUrl?: string;
-          description?: string;
-          steps?: string[];
-          featuredProductSlug?: string;
-        }>
-      >(
-        `*[_type == "idea"] | order(numericId asc) {
-          numericId,
-          title,
-          "slug": slug.current,
-          tag,
-          meta,
-          "imageUrl": image.asset->url,
-          description,
-          steps,
-          featuredProductSlug
-        }`
-      );
-      if (docs && docs.length > 0) {
-        return docs.map((d, idx) => ({
-          id: d.numericId || idx + 1,
-          slug: d.slug,
-          tag: d.tag,
-          title: d.title,
-          meta: d.meta || "15 min · Beginner",
-          image: d.imageUrl || "/hero/hero-bg-1.jpg",
-          href: `/discover/${d.slug}`,
-          description: d.description || "",
-          steps: d.steps || [],
-          featuredProductSlug: d.featuredProductSlug || "",
-        }));
-      }
-    } catch {
-      // fall through
-    }
-  }
-
   return CURATED_IDEAS;
 }
 
@@ -192,72 +100,6 @@ export async function getReels(): Promise<ReelItem[]> {
           requiredProductSlugs: Array.isArray(d.required_product_slugs)
             ? (d.required_product_slugs as string[])
             : [],
-        }));
-      }
-    } catch {
-      // fall through
-    }
-  }
-
-  if (sanityClient) {
-    try {
-      const docs = await sanityClient.fetch<
-        Array<{
-          numericId: number;
-          title: string;
-          slug: string;
-          handle?: string;
-          tag: string;
-          duration?: string;
-          views?: string;
-          likes?: string;
-          comments?: string;
-          audio?: string;
-          imageUrl?: string;
-          videoUrl?: string;
-          instagramUrl?: string;
-          description?: string;
-          steps?: string[];
-          featuredProductSlug?: string;
-        }>
-      >(
-        `*[_type == "reel"] | order(numericId asc) {
-          numericId,
-          title,
-          "slug": slug.current,
-          handle,
-          tag,
-          duration,
-          views,
-          likes,
-          comments,
-          audio,
-          "imageUrl": image.asset->url,
-          videoUrl,
-          instagramUrl,
-          description,
-          steps,
-          featuredProductSlug
-        }`
-      );
-      if (docs && docs.length > 0) {
-        return docs.map((d, idx) => ({
-          id: d.numericId || idx + 1,
-          slug: d.slug,
-          handle: d.handle || "@makersark.in",
-          tag: d.tag,
-          duration: d.duration || "0:30",
-          title: d.title,
-          likes: d.likes || "120",
-          comments: d.comments || "18",
-          views: d.views || "1.2K",
-          audio: d.audio || "Original Studio Audio",
-          image: d.imageUrl || "/hero/hero-bg-1.jpg",
-          videoUrl: d.videoUrl,
-          instagramUrl: d.instagramUrl,
-          description: d.description || "",
-          steps: d.steps || [],
-          featuredProductSlug: d.featuredProductSlug || "",
         }));
       }
     } catch {
