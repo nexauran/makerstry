@@ -365,7 +365,7 @@ export default function Home() {
           </h2>
 
           {/* Brand Description */}
-          <p className="mt-1.5 text-sm text-[#3B2418]/85 max-w-lg mx-auto leading-relaxed font-semibold px-2">
+          <p className="mt-2 text-[11px] sm:text-xs text-[#3B2418]/75 max-w-md mx-auto leading-relaxed font-medium px-2">
             Your destination for creative products, art and craft supplies, stationery, gifts, accessories and everyday lifestyle essentials.
           </p>
 
