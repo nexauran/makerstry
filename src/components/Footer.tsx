@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, Check, Mail, MapPin } from "lucide-react";
+import { COOKIE_RESET_EVENT } from "@/components/CookieConsent";
 
 export default function Footer() {
   const [email, setEmail] = useState("");
@@ -201,7 +202,16 @@ export default function Footer() {
           <span>
             &copy; {new Date().getFullYear()} Makers Ark. All rights reserved.
           </span>
-          <span>Crafted for Creators Across India</span>
+          <div className="flex items-center gap-4">
+            <button
+              type="button"
+              onClick={() => window.dispatchEvent(new Event(COOKIE_RESET_EVENT))}
+              className="hover:text-white underline underline-offset-4 cursor-pointer transition-colors"
+            >
+              Cookie Preferences
+            </button>
+            <span>Crafted for Creators Across India</span>
+          </div>
         </div>
       </div>
     </footer>

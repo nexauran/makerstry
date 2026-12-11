@@ -277,6 +277,9 @@ export type IdeaItem = {
   meta: string;
   image: string;
   href: string;
+  description: string;
+  steps: string[];
+  featuredProductSlug: string;
 };
 
 export const CURATED_IDEAS: IdeaItem[] = [
@@ -288,6 +291,14 @@ export const CURATED_IDEAS: IdeaItem[] = [
     meta: "15 min · Beginner",
     image: "/hero/hero-bg-1.jpg",
     href: "/discover/gouache-botanical-study",
+    description:
+      "Paint crisp, velvety botanical leaves on 300 GSM cotton paper using layered matte gouache without muddy edges.",
+    steps: [
+      "Sketch light stem guidelines with an HB pencil on textured archival paper.",
+      "Block in translucent leaf silhouettes using a damp filbert brush.",
+      "Add opaque creamy highlights and fine veins once the base layer dries matte.",
+    ],
+    featuredProductSlug: "gouache-pigment-studio-set",
   },
   {
     id: 2,
@@ -297,6 +308,14 @@ export const CURATED_IDEAS: IdeaItem[] = [
     meta: "25 min · Home Decor",
     image: "/hero/hero-bg-5.jpg",
     href: "/discover/gallery-wall-framing",
+    description:
+      "Compose a balanced, museum-grade wall layout pairing warm ivory mat boards with natural solid teak frames.",
+    steps: [
+      "Arrange your prints on the floor first to lock spacing (5–6 cm between frames).",
+      "Center each artwork behind an acid-free ivory mat board for breathing room.",
+      "Mount the anchor A4 teak frame at eye level and build outward symmetrically.",
+    ],
+    featuredProductSlug: "solid-teak-studio-frame-a4",
   },
   {
     id: 3,
@@ -306,6 +325,14 @@ export const CURATED_IDEAS: IdeaItem[] = [
     meta: "10 min · Packaging",
     image: "/hero/hero-bg-3.jpg",
     href: "/discover/botanical-wax-seals",
+    description:
+      "Elevate handmade letters and gift wraps with smooth, bubble-free brass wax seals accented by dried florals.",
+    steps: [
+      "Melt 3–4 sealing wax beads slowly over low heat until silky.",
+      "Pour a steady circular pool onto deckle-edge paper or folded ribbon.",
+      "Press the chilled brass stamp straight down for 10 seconds before lifting.",
+    ],
+    featuredProductSlug: "botanical-brass-wax-seal-kit",
   },
   {
     id: 4,
@@ -315,6 +342,14 @@ export const CURATED_IDEAS: IdeaItem[] = [
     meta: "45 min · Weekend DIY",
     image: "/hero/hero-bg-8.jpg",
     href: "/discover/chunky-studio-tote",
+    description:
+      "Crochet a structured everyday market and studio tote using soft, zero-split combed cotton yarn.",
+    steps: [
+      "Chain a sturdy oval base using a 6mm hook with tight single-crochet stitches.",
+      "Work upward in continuous rounds of half-double crochet for clean texture.",
+      "Finish with reinforced wide shoulder straps and weave in ends neatly.",
+    ],
+    featuredProductSlug: "combed-cotton-crochet-yarn-pack",
   },
   {
     id: 5,
@@ -324,6 +359,14 @@ export const CURATED_IDEAS: IdeaItem[] = [
     meta: "12 min · Journaling",
     image: "/hero/hero-bg-2.jpg",
     href: "/discover/linen-desk-flatlay",
+    description:
+      "Set up an intentional daily journaling ritual with lay-flat 180 GSM linen notebooks and brass desk tools.",
+    steps: [
+      "Open your hardbound linen journal flat and anchor corners with brass clips.",
+      "Swatches & headers: test your fineliner and gouache palette on a margin strip.",
+      "Keep dried botanicals and washi tape beside your desk for quick spreads.",
+    ],
+    featuredProductSlug: "espresso-linen-hardbound-journal",
   },
   {
     id: 6,
@@ -333,6 +376,14 @@ export const CURATED_IDEAS: IdeaItem[] = [
     meta: "20 min · Easy",
     image: "/hero/hero-bg-4.jpg",
     href: "/discover/pressed-flower-bookmark",
+    description:
+      "Turn dried garden petals and heavyweight cotton strips into tactile keepsake bookmarks and gift tags.",
+    steps: [
+      "Trim 300 GSM paper into 5 × 15 cm strips with clean or deckled edges.",
+      "Arrange pressed petals with tweezers and secure with tiny dots of archival glue.",
+      "Punch a neat top eyelet and thread through natural cotton macramé cord.",
+    ],
+    featuredProductSlug: "slow-craft-macrame-diy-kit",
   },
   {
     id: 7,
@@ -342,6 +393,14 @@ export const CURATED_IDEAS: IdeaItem[] = [
     meta: "18 min · Color Study",
     image: "/hero/hero-bg-6.jpg",
     href: "/discover/warm-earth-palette-mix",
+    description:
+      "Mix cohesive espresso, ochre, terracotta, and dusty sky tones from just five studio pigment tubes.",
+    steps: [
+      "Squeeze pea-sized dots of burnt umber, ochre, ultramarine, and titanium white.",
+      "Mix warm neutrals by blending burnt umber with a touch of ultramarine blue.",
+      "Swatch each tone on a gridded card to reference in future paintings.",
+    ],
+    featuredProductSlug: "master-artist-bristle-brush-set",
   },
   {
     id: 8,
@@ -351,5 +410,17 @@ export const CURATED_IDEAS: IdeaItem[] = [
     meta: "Moodboard · Inspiration",
     image: "/hero/hero-bg-9.jpg",
     href: "/discover/calm-morning-desk",
+    description:
+      "Design a clutter-free creative corner with warm linen textures, natural light, and tactile tools within reach.",
+    steps: [
+      "Clear your primary workspace down to one sketchbook, pen, and ceramic dish.",
+      "Position your desk near side-window light to bring out paper grain and texture.",
+      "Store extra brushes and inks in a single tray so starting takes 10 seconds.",
+    ],
+    featuredProductSlug: "archival-sketchbook-fineliners",
   },
 ];
+
+export function getIdeaBySlug(slug: string): IdeaItem | undefined {
+  return CURATED_IDEAS.find((idea) => idea.slug === slug);
+}

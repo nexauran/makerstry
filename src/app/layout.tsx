@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Montserrat } from "next/font/google";
 import BottomNav from "@/components/BottomNav";
+import CookieConsent from "@/components/CookieConsent";
 import "./globals.css";
 
 const montserrat = Montserrat({
@@ -49,6 +50,7 @@ export default function RootLayout({
         suppressHydrationWarning
       >
         {children}
+        <CookieConsent />
         <BottomNav />
       </body>
     </html>
