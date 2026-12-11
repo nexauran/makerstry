@@ -45,6 +45,8 @@ export default function AccountPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [otpCode, setOtpCode] = useState("");
+  const [otpSent, setOtpSent] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [needsVerificationEmail, setNeedsVerificationEmail] = useState<
     string | null
@@ -129,6 +131,10 @@ export default function AccountPage() {
     setAuthError(null);
     setAuthNotice(null);
     setNeedsVerificationEmail(null);
+    setOtpSent(false);
+    setOtpCode("");
+    setPassword("");
+    setConfirmPassword("");
   };
 
   const handleGoogleSignIn = async () => {
@@ -187,17 +193,63 @@ export default function AccountPage() {
         setAuthLoading(false);
         return;
       }
-      const { error } = await supabase.auth.resetPasswordForEmail(
-        email.trim(),
-        {
-          redirectTo: `${window.location.origin}/auth/callback?next=/account?mode=reset`,
+
+      if (!otpSent) {
+        const res = await fetch("/api/auth/forgot-password", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "send", email: email.trim() }),
+        });
+        const data = (await res.json()) as { ok: boolean; error?: string };
+        if (!res.ok || !data.ok) {
+          setAuthError(data.error || "Failed to send OTP.");
+        } else {
+          setOtpSent(true);
+          setAuthNotice(
+            `6-digit OTP sent to ${email.trim()} via Resend. Check your inbox.`
+          );
         }
-      );
-      if (error) {
-        setAuthError(error.message);
+        setAuthLoading(false);
+        return;
+      }
+
+      if (!/^\d{6}$/.test(otpCode.trim())) {
+        setAuthError("Please enter the 6-digit OTP sent to your email.");
+        setAuthLoading(false);
+        return;
+      }
+      if (password.length < 8) {
+        setAuthError("New password must be at least 8 characters long.");
+        setAuthLoading(false);
+        return;
+      }
+      if (password !== confirmPassword) {
+        setAuthError("Passwords do not match.");
+        setAuthLoading(false);
+        return;
+      }
+
+      const res = await fetch("/api/auth/forgot-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "verify",
+          email: email.trim(),
+          otp: otpCode.trim(),
+          newPassword: password,
+        }),
+      });
+      const data = (await res.json()) as { ok: boolean; error?: string };
+      if (!res.ok || !data.ok) {
+        setAuthError(data.error || "Failed to verify OTP.");
       } else {
+        setOtpSent(false);
+        setOtpCode("");
+        setPassword("");
+        setConfirmPassword("");
+        setAuthMode("signin");
         setAuthNotice(
-          "Password reset link sent. Check your inbox to set a new password."
+          "Password reset successful! You can now sign in with your new password."
         );
       }
       setAuthLoading(false);
@@ -653,16 +705,53 @@ export default function AccountPage() {
                       </div>
                     )}
 
+                    {authMode === "forgot" && otpSent && (
+                      <div>
+                        <div className="flex items-center justify-between mb-1.5">
+                          <label
+                            htmlFor="account-otp"
+                            className="block text-[11px] font-extrabold uppercase tracking-wider text-[#3B2418]/70"
+                          >
+                            6-Digit OTP Code
+                          </label>
+                          <button
+                            type="button"
+                            onClick={() => setOtpSent(false)}
+                            className="text-[11px] font-bold text-[#2B7EA8] hover:underline cursor-pointer"
+                          >
+                            Resend OTP
+                          </button>
+                        </div>
+                        <input
+                          id="account-otp"
+                          type="text"
+                          inputMode="numeric"
+                          maxLength={6}
+                          required
+                          autoComplete="one-time-code"
+                          value={otpCode}
+                          onChange={(e) =>
+                            setOtpCode(e.target.value.replace(/\D/g, ""))
+                          }
+                          placeholder="123456"
+                          className="w-full px-4 py-3 rounded-xl bg-[#FBF8F4] border border-[#3B2418]/15 text-base font-mono tracking-[0.25em] text-center text-[#3B2418] placeholder:text-[#3B2418]/30 focus:outline-none focus:border-[#8EC5FF] focus:ring-2 focus:ring-[#8EC5FF]/30 transition-all"
+                        />
+                      </div>
+                    )}
+
                     {(authMode === "signin" ||
                       authMode === "signup" ||
-                      authMode === "reset") && (
+                      authMode === "reset" ||
+                      (authMode === "forgot" && otpSent)) && (
                       <div>
                         <div className="flex items-center justify-between mb-1.5">
                           <label
                             htmlFor="account-password"
                             className="block text-[11px] font-extrabold uppercase tracking-wider text-[#3B2418]/70"
                           >
-                            {authMode === "reset" ? "New Password" : "Password"}
+                            {authMode === "reset" || authMode === "forgot"
+                              ? "New Password"
+                              : "Password"}
                           </label>
                           {authMode === "signin" && (
                             <button
@@ -679,6 +768,11 @@ export default function AccountPage() {
                             id="account-password"
                             type={showPassword ? "text" : "password"}
                             required
+                            autoComplete={
+                              authMode === "signin"
+                                ? "current-password"
+                                : "new-password"
+                            }
                             minLength={authMode === "signin" ? 1 : 8}
                             value={password}
                             onChange={(e) => setPassword(e.target.value)}
@@ -700,7 +794,9 @@ export default function AccountPage() {
                             )}
                           </button>
                         </div>
-                        {(authMode === "signup" || authMode === "reset") && (
+                        {(authMode === "signup" ||
+                          authMode === "reset" ||
+                          (authMode === "forgot" && otpSent)) && (
                           <p className="text-[10px] text-[#3B2418]/55 mt-1">
                             Minimum 8 characters required.
                           </p>
@@ -708,7 +804,8 @@ export default function AccountPage() {
                       </div>
                     )}
 
-                    {authMode === "reset" && (
+                    {(authMode === "reset" ||
+                      (authMode === "forgot" && otpSent)) && (
                       <div>
                         <label
                           htmlFor="account-confirm-password"
@@ -782,7 +879,13 @@ export default function AccountPage() {
                         <>
                           <Mail className="w-4 h-4" />
                           <span>
-                            {authLoading ? "Sending..." : "Send Reset Link"}
+                            {authLoading
+                              ? otpSent
+                                ? "Verifying..."
+                                : "Sending OTP..."
+                              : otpSent
+                                ? "Verify OTP & Reset Password"
+                                : "Send 6-Digit OTP"}
                           </span>
                         </>
                       )}

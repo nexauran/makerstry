@@ -64,11 +64,29 @@ export default function AuthCallbackPage() {
         JSON.stringify({ name: fullName, email: user.email ?? "" })
       );
 
+      const { data: existingProfile } = await supabase
+        .from("profiles")
+        .select("id")
+        .eq("id", user.id)
+        .maybeSingle();
+
       await supabase.from("profiles").upsert({
         id: user.id,
         full_name: fullName,
         email: user.email ?? "",
       });
+
+      if (!existingProfile && user.email) {
+        fetch("/api/email", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            type: "welcome",
+            name: fullName,
+            email: user.email,
+          }),
+        }).catch(() => {});
+      }
 
       window.dispatchEvent(new Event("gcollection_auth_change"));
 
