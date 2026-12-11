@@ -166,6 +166,7 @@ export type ReelItem = {
   description: string;
   steps: string[];
   featuredProductSlug: string;
+  requiredProductSlugs?: string[];
   videoUrl?: string;
   instagramUrl?: string;
 };
@@ -280,6 +281,9 @@ export type IdeaItem = {
   description: string;
   steps: string[];
   featuredProductSlug: string;
+  requiredProductSlugs?: string[];
+  videoUrl?: string;
+  instagramUrl?: string;
 };
 
 export const CURATED_IDEAS: IdeaItem[] = [

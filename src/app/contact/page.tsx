@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import { supabase } from "@/lib/supabase";
 
 const INQUIRY_TOPICS = [
   "Order Support",
@@ -49,6 +50,8 @@ export default function ContactPage() {
   const [orderId, setOrderId] = useState("");
   const [message, setMessage] = useState("");
   const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [copiedEmail, setCopiedEmail] = useState(false);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
 
@@ -62,9 +65,41 @@ export default function ContactPage() {
     }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim() || !email.trim() || !message.trim()) return;
+    setSubmitting(true);
+    setErrorMsg(null);
+
+    if (supabase) {
+      const { error } = await supabase.from("contact_inquiries").insert({
+        topic,
+        name: name.trim(),
+        email: email.trim(),
+        order_id: orderId.trim() || null,
+        message: message.trim(),
+      });
+      if (error) {
+        setErrorMsg("Could not send your note right now. Please try again.");
+        setSubmitting(false);
+        return;
+      }
+    }
+
+    fetch("/api/email", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        type: "contact",
+        topic,
+        name: name.trim(),
+        email: email.trim(),
+        orderId: orderId.trim() || undefined,
+        message: message.trim(),
+      }),
+    }).catch(() => {});
+
+    setSubmitting(false);
     setSubmitted(true);
   };
 
@@ -327,12 +362,19 @@ export default function ContactPage() {
                       />
                     </div>
 
+                    {errorMsg && (
+                      <p className="text-xs font-bold text-red-700 bg-red-50 border border-red-200 rounded-xl px-4 py-2.5">
+                        {errorMsg}
+                      </p>
+                    )}
+
                     <button
                       type="submit"
-                      className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-full bg-[#3B2418] hover:bg-[#8EC5FF] text-white hover:text-[#3B2418] text-xs font-black uppercase tracking-wider transition-colors shadow-sm cursor-pointer"
+                      disabled={submitting}
+                      className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-full bg-[#3B2418] hover:bg-[#8EC5FF] disabled:opacity-60 text-white hover:text-[#3B2418] text-xs font-black uppercase tracking-wider transition-colors shadow-sm cursor-pointer"
                     >
                       <Send className="w-3.5 h-3.5" />
-                      Send Message
+                      {submitting ? "Sending..." : "Send Message"}
                     </button>
                   </form>
                 )}

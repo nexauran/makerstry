@@ -5,15 +5,18 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import ProductDetailActions from "@/components/ProductDetailActions";
 import RelatedStudioPicksGrid from "@/components/RelatedStudioPicksGrid";
-import { FEATURED_PRODUCTS, getProductBySlug } from "@/lib/catalog";
+import { FEATURED_PRODUCTS } from "@/lib/catalog";
+import { getProductBySlugFromSanity, getProducts } from "@/sanity/lib/queries";
 import {
   ArrowLeft,
   ArrowUpRight,
   CheckCircle2,
   PackageCheck,
   ShieldCheck,
-  Truck,
+  Sparkles,
 } from "lucide-react";
+
+export const dynamic = "force-dynamic";
 
 export function generateStaticParams() {
   return FEATURED_PRODUCTS.map((product) => ({
@@ -27,13 +30,16 @@ export default async function ProductSlugPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const product = getProductBySlug(slug);
+  const [product, allProducts] = await Promise.all([
+    getProductBySlugFromSanity(slug),
+    getProducts(),
+  ]);
 
   if (!product) {
     notFound();
   }
 
-  const relatedProducts = FEATURED_PRODUCTS.filter(
+  const relatedProducts = allProducts.filter(
     (p) => p.slug !== product.slug
   ).slice(0, 4);
 
@@ -103,11 +109,11 @@ export default async function ProductSlugPage({
                 <p className="text-[10px] text-[#3B2418]/55">Safe Packaging</p>
               </div>
               <div className="p-3 sm:p-4 text-center space-y-1">
-                <Truck className="w-4 h-4 text-[#2B7EA8] mx-auto" />
+                <Sparkles className="w-4 h-4 text-[#2B7EA8] mx-auto" />
                 <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#3B2418]">
-                  Free Shipping
+                  Small Batch
                 </p>
-                <p className="text-[10px] text-[#3B2418]/55">Orders ₹999+</p>
+                <p className="text-[10px] text-[#3B2418]/55">Studio Curated</p>
               </div>
             </div>
           </div>

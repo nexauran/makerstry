@@ -15,14 +15,17 @@ import RelatedStudioPicksGrid from "@/components/RelatedStudioPicksGrid";
 import StepGuideCarousel from "@/components/StepGuideCarousel";
 import TutorialReelModalButton from "@/components/TutorialReelModalButton";
 import { IdeaPinButton } from "@/components/DiscoverDetailActions";
+import { CURATED_IDEAS, REEL_PREVIEWS } from "@/lib/catalog";
 import {
-  CURATED_IDEAS,
-  FEATURED_PRODUCTS,
-  REEL_PREVIEWS,
-  getIdeaBySlug,
-  getProductBySlug,
-  getReelBySlug,
-} from "@/lib/catalog";
+  getIdeaBySlugFromSanity,
+  getIdeas,
+  getProductBySlugFromSanity,
+  getProducts,
+  getReelBySlugFromSanity,
+  getReels,
+} from "@/sanity/lib/queries";
+
+export const dynamic = "force-dynamic";
 
 export function generateStaticParams() {
   return [
@@ -37,8 +40,13 @@ export default async function DiscoverDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const reel = getReelBySlug(slug);
-  const idea = reel ? undefined : getIdeaBySlug(slug);
+  const [reel, allIdeas, allReels, allProducts] = await Promise.all([
+    getReelBySlugFromSanity(slug),
+    getIdeas(),
+    getReels(),
+    getProducts(),
+  ]);
+  const idea = reel ? undefined : await getIdeaBySlugFromSanity(slug);
 
   if (!reel && !idea) {
     notFound();
@@ -48,7 +56,7 @@ export default async function DiscoverDetailPage({
     ? reel.featuredProductSlug
     : idea?.featuredProductSlug;
   const featuredProduct = featuredProductSlug
-    ? getProductBySlug(featuredProductSlug)
+    ? await getProductBySlugFromSanity(featuredProductSlug)
     : undefined;
 
   const title = reel ? reel.title : idea!.title;
@@ -66,7 +74,7 @@ export default async function DiscoverDetailPage({
       ];
 
   // Build 4 required/recommended products for this project (featured product first)
-  const complementaryProducts = FEATURED_PRODUCTS.filter(
+  const complementaryProducts = allProducts.filter(
     (p) => p.slug !== featuredProduct?.slug
   ).sort((a, b) => {
     const aMatch = a.category.toLowerCase() === tag.toLowerCase() ? 0 : 1;
@@ -74,17 +82,35 @@ export default async function DiscoverDetailPage({
     return aMatch - bMatch;
   });
 
-  const requiredProducts = featuredProduct
-    ? [featuredProduct, ...complementaryProducts.slice(0, 3)]
-    : complementaryProducts.slice(0, 4);
+  const selectedSlugs =
+    (reel ? reel.requiredProductSlugs : idea?.requiredProductSlugs) ?? [];
+  const selectedProducts = selectedSlugs
+    .map((s) => allProducts.find((p) => p.slug === s))
+    .filter((p): p is NonNullable<typeof p> => Boolean(p));
+
+  const requiredProducts =
+    selectedProducts.length > 0
+      ? selectedProducts
+      : featuredProduct
+        ? [featuredProduct, ...complementaryProducts.slice(0, 3)]
+        : complementaryProducts.slice(0, 4);
 
   // Find a companion tutorial reel for idea pages when available
   const companionReel = idea
-    ? REEL_PREVIEWS.find(
-        (r) =>
-          r.featuredProductSlug === idea.featuredProductSlug ||
-          r.tag.toLowerCase() === idea.tag.toLowerCase()
-      ) ?? REEL_PREVIEWS[0]
+    ? idea.videoUrl || idea.instagramUrl
+      ? {
+          ...allReels[0],
+          title: idea.title,
+          tag: idea.tag,
+          image: idea.image,
+          videoUrl: idea.videoUrl,
+          instagramUrl: idea.instagramUrl,
+        }
+      : allReels.find(
+          (r) =>
+            r.featuredProductSlug === idea.featuredProductSlug ||
+            r.tag.toLowerCase() === idea.tag.toLowerCase()
+        ) ?? allReels[0]
     : undefined;
 
   const instagramHref =
@@ -92,11 +118,11 @@ export default async function DiscoverDetailPage({
     companionReel?.instagramUrl ??
     "https://www.instagram.com/makersark/";
 
-  const moreIdeas = CURATED_IDEAS.filter((item) => item.slug !== slug).slice(
+  const moreIdeas = allIdeas.filter((item) => item.slug !== slug).slice(
     0,
     3
   );
-  const moreReels = REEL_PREVIEWS.filter((item) => item.slug !== slug).slice(
+  const moreReels = allReels.filter((item) => item.slug !== slug).slice(
     0,
     3
   );

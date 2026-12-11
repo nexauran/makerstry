@@ -6,6 +6,7 @@ import { Bookmark, Play, Search, Sparkles, X } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { CURATED_IDEAS, REEL_PREVIEWS } from "@/lib/catalog";
+import { getIdeas, getReels } from "@/sanity/lib/queries";
 import { WISHLIST_EVENT, getSavedIdeas, toggleSavedIdea } from "@/lib/wishlist";
 
 function getInstagramEmbedUrl(url?: string): string | null {
@@ -16,11 +17,18 @@ function getInstagramEmbedUrl(url?: string): string | null {
 }
 
 export default function DiscoverPage() {
-  const heroImage = CURATED_IDEAS[2]?.image ?? "/hero/hero-bg-5.jpg";
+  const [ideas, setIdeas] = useState(CURATED_IDEAS);
+  const [reels, setReels] = useState(REEL_PREVIEWS);
+  const heroImage = ideas[2]?.image ?? "/hero/hero-bg-5.jpg";
 
   const [searchQuery, setSearchQuery] = useState("");
   const [activeTag, setActiveTag] = useState<string>("All");
   const [savedIdeaIds, setSavedIdeaIds] = useState<number[]>([]);
+
+  useEffect(() => {
+    void getIdeas().then(setIdeas);
+    void getReels().then(setReels);
+  }, []);
 
   useEffect(() => {
     const syncWishlist = () => {
@@ -33,14 +41,14 @@ export default function DiscoverPage() {
 
   const allTags = useMemo(() => {
     const tags = new Set<string>();
-    CURATED_IDEAS.forEach((idea) => tags.add(idea.tag));
+    ideas.forEach((idea) => tags.add(idea.tag));
     return ["All", ...Array.from(tags)];
-  }, []);
+  }, [ideas]);
 
   const normalizedQuery = searchQuery.trim().toLowerCase();
 
   const filteredIdeas = useMemo(() => {
-    return CURATED_IDEAS.filter((idea) => {
+    return ideas.filter((idea) => {
       const matchesTag = activeTag === "All" || idea.tag === activeTag;
       if (!matchesTag) return false;
       if (!normalizedQuery) return true;
@@ -50,10 +58,10 @@ export default function DiscoverPage() {
         (idea.description && idea.description.toLowerCase().includes(normalizedQuery))
       );
     });
-  }, [activeTag, normalizedQuery]);
+  }, [ideas, activeTag, normalizedQuery]);
 
   const filteredReels = useMemo(() => {
-    return REEL_PREVIEWS.filter((reel) => {
+    return reels.filter((reel) => {
       const matchesTag = activeTag === "All" || reel.tag === activeTag;
       if (!matchesTag) return false;
       if (!normalizedQuery) return true;
@@ -64,7 +72,7 @@ export default function DiscoverPage() {
         reel.description.toLowerCase().includes(normalizedQuery)
       );
     });
-  }, [activeTag, normalizedQuery]);
+  }, [reels, activeTag, normalizedQuery]);
 
   const handleTogglePin = (e: React.MouseEvent, ideaId: number) => {
     e.preventDefault();

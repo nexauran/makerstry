@@ -10,6 +10,7 @@ import {
   MARKETPLACE_CATEGORIES,
   type ProductItem,
 } from "@/lib/catalog";
+import { getProducts } from "@/sanity/lib/queries";
 import {
   WISHLIST_EVENT,
   getSavedProducts,
@@ -141,10 +142,15 @@ function ShopContent() {
     }
     return "All";
   });
+  const [products, setProducts] = useState<ProductItem[]>(FEATURED_PRODUCTS);
   const [searchQuery, setSearchQuery] = useState("");
   const [sortBy, setSortBy] = useState<SortOption>("featured");
   const [savedIds, setSavedIds] = useState<number[]>([]);
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
+
+  useEffect(() => {
+    void getProducts().then(setProducts);
+  }, []);
 
   useEffect(() => {
     if (
@@ -172,7 +178,7 @@ function ShopContent() {
 
   const filteredProducts = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
-    const list = FEATURED_PRODUCTS.filter((product) => {
+    const list = products.filter((product) => {
       const matchesCat =
         activeCategory === "All" || product.category === activeCategory;
       const matchesQuery =
@@ -186,7 +192,7 @@ function ShopContent() {
     if (sortBy === "price-asc") return [...list].sort((a, b) => a.price - b.price);
     if (sortBy === "price-desc") return [...list].sort((a, b) => b.price - a.price);
     return list;
-  }, [activeCategory, searchQuery, sortBy]);
+  }, [products, activeCategory, searchQuery, sortBy]);
 
   const toggleSave = (id: number) => setSavedIds(toggleSavedProduct(id));
   const handleAddToCart = (id: number) => setCartItems(addToCart(id, 1));
@@ -205,7 +211,7 @@ function ShopContent() {
     />
   );
 
-  const makerKits = FEATURED_PRODUCTS.filter((p) =>
+  const makerKits = products.filter((p) =>
     ["DIY Kits", "Crochet & Yarn", "Gift & Packaging", "Art & Painting"].includes(
       p.category
     )

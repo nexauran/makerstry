@@ -1,0 +1,111 @@
+"use client";
+
+import React, { useCallback, useEffect, useState } from "react";
+import { AdminSectionShell, type OrderRow } from "@/components/AdminSectionShell";
+import { supabase } from "@/lib/supabase";
+
+export default function AdminOrdersPage() {
+  const [orders, setOrders] = useState<OrderRow[]>([]);
+
+  const loadOrders = useCallback(async () => {
+    if (!supabase) return;
+    const { data } = await supabase
+      .from("orders")
+      .select("*")
+      .order("created_at", { ascending: false });
+    if (data) setOrders(data as OrderRow[]);
+  }, []);
+
+  useEffect(() => {
+    void loadOrders();
+  }, [loadOrders]);
+
+  const updateOrderStatus = async (orderId: string, status: string) => {
+    if (!supabase) return;
+    await supabase.from("orders").update({ status }).eq("id", orderId);
+    setOrders((prev) =>
+      prev.map((o) => (o.id === orderId ? { ...o, status } : o))
+    );
+  };
+
+  return (
+    <AdminSectionShell
+      title="Orders Management."
+      subtitle="Review customer orders, inspect shipping details, and update fulfillment status."
+      onRefresh={() => void loadOrders()}
+    >
+      {() => (
+        <div className="space-y-4">
+          {orders.length === 0 ? (
+            <div className="rounded-[24px] bg-white border border-[#3B2418]/10 p-10 text-center text-sm text-[#6E5649]">
+              No orders yet.
+            </div>
+          ) : (
+            orders.map((order) => (
+              <div
+                key={order.id}
+                className="rounded-[24px] bg-white border border-[#3B2418]/10 p-5 sm:p-6 space-y-4"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#3B2418]/10 pb-3">
+                  <div>
+                    <span className="text-sm font-black uppercase tracking-tight text-[#3B2418]">
+                      {order.order_number}
+                    </span>
+                    <span className="text-xs text-[#6E5649] ml-3">
+                      {new Date(order.created_at).toLocaleString()}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <span className="text-base font-black text-[#3B2418]">
+                      ₹{order.total_amount.toLocaleString("en-IN")}
+                    </span>
+                    <select
+                      value={order.status}
+                      onChange={(e) =>
+                        void updateOrderStatus(order.id, e.target.value)
+                      }
+                      className="rounded-full px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-wider bg-[#FBF8F4] border border-[#3B2418]/15 text-[#3B2418]"
+                    >
+                      <option value="pending">Pending</option>
+                      <option value="confirmed">Confirmed</option>
+                      <option value="shipped">Shipped</option>
+                      <option value="delivered">Delivered</option>
+                      <option value="cancelled">Cancelled</option>
+                    </select>
+                  </div>
+                </div>
+                <div className="grid sm:grid-cols-2 gap-4 text-xs text-[#6E5649]">
+                  <div>
+                    <p className="font-bold text-[#3B2418]">
+                      {order.customer_name} ({order.customer_email})
+                    </p>
+                    {order.customer_phone && <p>Phone: {order.customer_phone}</p>}
+                    {order.shipping_address && (
+                      <p>
+                        {order.shipping_address}
+                        {order.city ? `, ${order.city}` : ""}
+                        {order.pincode ? ` - ${order.pincode}` : ""}
+                      </p>
+                    )}
+                  </div>
+                  <div className="space-y-1">
+                    {order.items?.map((item, idx) => (
+                      <div key={idx} className="flex justify-between">
+                        <span>
+                          {item.title} × {item.qty}
+                        </span>
+                        <span className="font-semibold text-[#3B2418]">
+                          ₹{(item.price * item.qty).toLocaleString("en-IN")}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      )}
+    </AdminSectionShell>
+  );
+}

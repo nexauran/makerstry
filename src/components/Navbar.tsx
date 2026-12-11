@@ -2,14 +2,17 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { supabase } from "@/lib/supabase";
+import { checkIsAdminUser } from "@/components/AdminSectionShell";
 import {
   WISHLIST_EVENT,
   getLikedReels,
   getSavedIdeas,
   getSavedProducts,
+  syncWishlistFromSupabase,
 } from "@/lib/wishlist";
-import { CART_EVENT, getCartCount } from "@/lib/cart";
+import { CART_EVENT, getCartCount, syncCartFromSupabase } from "@/lib/cart";
 import {
   Heart,
   ShoppingBag,
@@ -23,6 +26,15 @@ import {
   LayoutGrid,
   Palette,
   BookOpen,
+  ShieldCheck,
+  LogOut,
+  Package,
+  Bookmark,
+  Play,
+  MessageSquare,
+  Mail,
+  Tag,
+  Award,
 } from "lucide-react";
 
 interface StoredUser {
@@ -33,9 +45,11 @@ interface StoredUser {
 export default function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const pathname = usePathname();
+  const router = useRouter();
   const [wishlistCount, setWishlistCount] = useState(0);
   const [cartCount, setCartCount] = useState(0);
   const [user, setUser] = useState<StoredUser | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
 
   useEffect(() => {
     const syncWishlistCount = () => {
@@ -50,13 +64,21 @@ export default function Navbar() {
     };
     syncWishlistCount();
     syncCartCount();
+    void syncWishlistFromSupabase();
+    void syncCartFromSupabase();
+    const handleAuthSync = () => {
+      void syncWishlistFromSupabase();
+      void syncCartFromSupabase();
+    };
     window.addEventListener(WISHLIST_EVENT, syncWishlistCount);
     window.addEventListener(CART_EVENT, syncCartCount);
+    window.addEventListener("gcollection_auth_change", handleAuthSync);
     window.addEventListener("storage", syncWishlistCount);
     window.addEventListener("storage", syncCartCount);
     return () => {
       window.removeEventListener(WISHLIST_EVENT, syncWishlistCount);
       window.removeEventListener(CART_EVENT, syncCartCount);
+      window.removeEventListener("gcollection_auth_change", handleAuthSync);
       window.removeEventListener("storage", syncWishlistCount);
       window.removeEventListener("storage", syncCartCount);
     };
@@ -86,21 +108,75 @@ export default function Navbar() {
       };
 
       checkAuth();
+      const verifyAdmin = async () => {
+        const res = await checkIsAdminUser();
+        setIsAdmin(res.isAdmin);
+        if (res.isAdmin && pathname && !pathname.startsWith("/admin")) {
+          router.replace("/admin");
+        }
+      };
+      void verifyAdmin();
+
+      const authSubscription = supabase?.auth.onAuthStateChange(
+        async (event, session) => {
+          if (event === "PASSWORD_RECOVERY") {
+            router.push("/account?mode=reset");
+            return;
+          }
+          if (session?.user) {
+            const fullName =
+              (session.user.user_metadata?.full_name as string | undefined) ||
+              (session.user.user_metadata?.name as string | undefined) ||
+              session.user.email?.split("@")[0] ||
+              "Maker";
+            const userData: StoredUser = {
+              name: fullName,
+              email: session.user.email ?? "",
+            };
+            localStorage.setItem("gcollection_user", JSON.stringify(userData));
+            setUser(userData);
+            if (event === "SIGNED_IN") {
+              void supabase?.from("profiles").upsert({
+                id: session.user.id,
+                full_name: fullName,
+                email: session.user.email ?? "",
+              });
+            }
+            window.dispatchEvent(new Event("gcollection_auth_change"));
+          } else if (event === "SIGNED_OUT") {
+            localStorage.removeItem("gcollection_user");
+            setUser(null);
+            setIsAdmin(false);
+            window.dispatchEvent(new Event("gcollection_auth_change"));
+          }
+        }
+      );
+
       window.addEventListener("storage", checkAuth);
       window.addEventListener("gcollection_auth_change", checkAuth);
+      window.addEventListener("gcollection_auth_change", verifyAdmin);
       return () => {
+        authSubscription?.data.subscription.unsubscribe();
         window.removeEventListener("storage", checkAuth);
         window.removeEventListener("gcollection_auth_change", checkAuth);
+        window.removeEventListener("gcollection_auth_change", verifyAdmin);
       };
     }
-  }, []);
+  }, [pathname, router]);
 
-  const handleSignOut = () => {
+  const handleSignOut = async () => {
+    if (supabase) {
+      await supabase.auth.signOut();
+    }
     if (typeof window !== "undefined") {
       localStorage.removeItem("gcollection_user");
       window.dispatchEvent(new Event("gcollection_auth_change"));
     }
     setUser(null);
+    setIsAdmin(false);
+    if (pathname?.startsWith("/admin")) {
+      router.replace("/account");
+    }
   };
 
   // Close menu on route change
@@ -120,6 +196,19 @@ export default function Navbar() {
     };
   }, [mobileMenuOpen]);
 
+  const adminNavLinks = [
+    { name: "overview", label: "Overview", href: "/admin", icon: LayoutGrid },
+    { name: "orders", label: "Orders", href: "/admin/orders", icon: Package },
+    { name: "products", label: "Products", href: "/admin/products", icon: Palette },
+    { name: "moodboards", label: "Moodboards", href: "/admin/moodboards", icon: Bookmark },
+    { name: "reels", label: "Reels", href: "/admin/reels", icon: Play },
+    { name: "categories", label: "Categories", href: "/admin/categories", icon: Tag },
+    { name: "badges", label: "Badges", href: "/admin/badges", icon: Award },
+    { name: "inquiries", label: "Inquiries", href: "/admin/inquiries", icon: MessageSquare },
+    { name: "creators", label: "Creators", href: "/admin/creators", icon: Sparkles },
+    { name: "newsletter", label: "Newsletter", href: "/admin/newsletter", icon: Mail },
+  ];
+
   const navLinks = [
     { name: "home", label: "HOME", href: "/", index: "01", sub: "Frontpage & Atelier" },
     { name: "shop", label: "SHOP", href: "/shop", index: "02", sub: "Complete Catalogue", tag: "6 Categories" },
@@ -134,29 +223,36 @@ export default function Navbar() {
         <div className="max-w-6xl mx-auto flex items-center justify-between gap-3">
           {/* 1. Left Pill: Official MAKERS ARK Logo */}
           <Link
-            href="/"
-            className="group flex items-center justify-center h-11 sm:h-12 px-4 sm:px-5 rounded-full bg-white/80 hover:bg-white backdrop-blur-xl border border-white/80 hover:border-[#3B2418]/20 ring-1 ring-[#3B2418]/5 shadow-[0_8px_30px_rgb(59,36,24,0.06)] transition-all duration-300 shrink-0"
+            href={isAdmin ? "/admin" : "/"}
+            className="group flex items-center justify-center gap-2 h-11 sm:h-12 px-4 sm:px-5 rounded-full bg-white/80 hover:bg-white backdrop-blur-xl border border-white/80 hover:border-[#3B2418]/20 ring-1 ring-[#3B2418]/5 shadow-[0_8px_30px_rgb(59,36,24,0.06)] transition-all duration-300 shrink-0"
           >
             <img
               src="/exp-assets/makers_ark_clean_no_background.png"
               alt="MAKERS ARK"
               className="h-8 sm:h-9 w-auto max-w-[125px] sm:max-w-[145px] object-contain transition-transform duration-300 group-hover:scale-105 filter drop-shadow-2xs"
             />
+            {isAdmin && (
+              <span className="px-2 py-0.5 rounded-full bg-[#3B2418] text-[#8EC5FF] text-[9px] font-black uppercase tracking-widest">
+                ADMIN
+              </span>
+            )}
           </Link>
 
           {/* 2. Center Pill: Direct Navigation Links */}
           <nav className="hidden lg:flex items-center h-11 sm:h-12 gap-1 px-2 rounded-full bg-white/55 backdrop-blur-xl border border-white/80 shadow-[0_8px_30px_rgb(59,36,24,0.06)] ring-1 ring-[#3B2418]/5">
-            {navLinks.map((link) => {
+            {(isAdmin ? adminNavLinks : navLinks).map((link) => {
               const isActive =
-                link.href === "/"
-                  ? pathname === "/"
+                link.href === "/" || link.href === "/admin"
+                  ? pathname === link.href
                   : pathname?.startsWith(link.href);
 
               return (
                 <Link
                   key={link.name}
                   href={link.href}
-                  className={`relative px-4 py-2 rounded-full text-xs font-bold uppercase tracking-wider transition-all duration-200 whitespace-nowrap ${
+                  className={`relative ${
+                    isAdmin ? "px-2.5 py-1.5 text-[10px]" : "px-4 py-2 text-xs"
+                  } rounded-full font-bold uppercase tracking-wider transition-all duration-200 whitespace-nowrap ${
                     isActive
                       ? "bg-[#3B2418] text-[#F2E8DA] shadow-sm"
                       : "text-[#3B2418]/85 hover:text-[#3B2418] hover:bg-[#3B2418]/5"
@@ -168,9 +264,26 @@ export default function Navbar() {
             })}
           </nav>
 
-          {/* 3. Right Pill: Actions (Wishlist, Cart, Account, Hamburger) */}
+          {/* 3. Right Pill: Actions */}
           <div className="flex items-center">
             <div className="flex items-center h-11 sm:h-12 gap-1 sm:gap-2 px-2 sm:px-3 rounded-full bg-white/80 backdrop-blur-xl border border-white/80 shadow-[0_8px_30px_rgb(59,36,24,0.06)] ring-1 ring-[#3B2418]/5 shrink-0">
+              {isAdmin ? (
+                <>
+                  <div className="hidden lg:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#3B2418]/5 text-[#3B2418] text-[10px] font-bold uppercase tracking-wider">
+                    <ShieldCheck className="w-3.5 h-3.5 text-[#2C5F8D]" />
+                    <span>Admin</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => void handleSignOut()}
+                    className="hidden lg:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#3B2418] text-white hover:bg-[#3B2418]/90 text-[10px] font-bold uppercase tracking-wider transition-colors cursor-pointer"
+                  >
+                    <LogOut className="w-3.5 h-3.5" />
+                    <span>Sign Out</span>
+                  </button>
+                </>
+              ) : (
+                <>
               {/* Wishlist Icon (Desktop only) */}
               <Link
                 href="/wishlist"
@@ -240,6 +353,8 @@ export default function Navbar() {
                   <User className="w-5 h-5 m-0.5 group-hover:scale-110 transition-transform duration-200" />
                 )}
               </Link>
+                </>
+              )}
 
               {/* Mobile Divider & Touch-Friendly Hamburger Menu Toggle */}
               <div className="lg:hidden flex items-center">
@@ -312,11 +427,43 @@ export default function Navbar() {
             {/* Menu Directory Tagline */}
             <div className="flex items-center justify-between pt-3 pb-2 text-[9px] font-mono uppercase tracking-[0.22em] text-[#3B2418]/50 font-semibold">
               <span>MENU</span>
-              <span>ATELIER DIRECTORY</span>
+              <span>{isAdmin ? "ADMIN SECTIONS" : "ATELIER DIRECTORY"}</span>
             </div>
 
-            {/* Elevated Editorial Navigation Links: Contact Us, Categories, About Us, Help & Support */}
+            {/* Elevated Editorial Navigation Links */}
             <nav className="flex flex-col gap-1.5 pt-1">
+              {isAdmin ? (
+                adminNavLinks.map((item) => {
+                  const Icon = item.icon;
+                  const active =
+                    item.href === "/admin"
+                      ? pathname === "/admin"
+                      : pathname?.startsWith(item.href);
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      onClick={() => setMobileMenuOpen(false)}
+                      className={`group relative flex items-center justify-between px-3.5 py-2.5 rounded-2xl transition-all duration-200 ${
+                        active
+                          ? "bg-[#3B2418] text-[#FAF5EE] shadow-[0_8px_20px_rgba(59,36,24,0.2)]"
+                          : "text-[#3B2418] hover:bg-white/80 hover:translate-x-1"
+                      }`}
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className="w-8 h-8 rounded-full bg-[#8EC5FF]/15 border border-[#8EC5FF]/25 flex items-center justify-center shrink-0">
+                          <Icon className="w-4 h-4 text-[#8EC5FF]" />
+                        </div>
+                        <span className="text-xs font-black tracking-[0.12em] uppercase leading-none">
+                          {item.label}
+                        </span>
+                      </div>
+                      <ChevronRight className="w-4 h-4 text-[#8EC5FF] group-hover:translate-x-1 transition-transform" />
+                    </Link>
+                  );
+                })
+              ) : (
+                <>
               {/* 1. Contact Us */}
               <Link
                 href="/contact"
@@ -425,6 +572,8 @@ export default function Navbar() {
                 </div>
                 <ChevronRight className="w-4 h-4 text-[#8EC5FF] group-hover:translate-x-1 transition-transform" />
               </Link>
+                </>
+              )}
             </nav>
           </div>
 

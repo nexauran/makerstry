@@ -3,21 +3,28 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import {
+  ArrowLeft,
   ArrowRight,
   BookOpen,
   Bookmark,
   CheckCircle2,
+  Eye,
+  EyeOff,
   Heart,
+  KeyRound,
   LogIn,
   LogOut,
+  Mail,
   MessageSquare,
   Package,
   Palette,
+  ShieldCheck,
   Sparkles,
   UserPlus,
 } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import { supabase } from "@/lib/supabase";
 import { CART_EVENT, getCartItems } from "@/lib/cart";
 import {
   WISHLIST_EVENT,
@@ -30,15 +37,33 @@ interface StoredUser {
   email: string;
 }
 
+type AuthMode = "signin" | "signup" | "forgot" | "reset";
+
 export default function AccountPage() {
-  const [isLogin, setIsLogin] = useState(true);
+  const [authMode, setAuthMode] = useState<AuthMode>("signin");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [needsVerificationEmail, setNeedsVerificationEmail] = useState<
+    string | null
+  >(null);
+  const [authLoading, setAuthLoading] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [authNotice, setAuthNotice] = useState<string | null>(null);
   const [currentUser, setCurrentUser] = useState<StoredUser | null>(null);
   const [savedProductCount, setSavedProductCount] = useState(0);
   const [savedIdeaCount, setSavedIdeaCount] = useState(0);
   const [cartCount, setCartCount] = useState(0);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("mode") === "reset") {
+      setAuthMode("reset");
+    }
+  }, []);
 
   // Sync with current user state from localStorage
   useEffect(() => {
@@ -69,6 +94,23 @@ export default function AccountPage() {
     };
 
     checkUser();
+    if (supabase) {
+      supabase.auth.getUser().then(({ data }) => {
+        if (data.user) {
+          const metaName =
+            (data.user.user_metadata?.full_name as string | undefined) ||
+            data.user.email?.split("@")[0] ||
+            "Maker";
+          const userData: StoredUser = {
+            name: metaName,
+            email: data.user.email ?? "",
+          };
+          localStorage.setItem("gcollection_user", JSON.stringify(userData));
+          window.dispatchEvent(new Event("gcollection_auth_change"));
+          setCurrentUser(userData);
+        }
+      });
+    }
     syncCounts();
     window.addEventListener("storage", checkUser);
     window.addEventListener("gcollection_auth_change", checkUser);
@@ -82,9 +124,109 @@ export default function AccountPage() {
     };
   }, []);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const switchMode = (mode: AuthMode) => {
+    setAuthMode(mode);
+    setAuthError(null);
+    setAuthNotice(null);
+    setNeedsVerificationEmail(null);
+  };
+
+  const handleGoogleSignIn = async () => {
+    if (!supabase) return;
+    setAuthLoading(true);
+    setAuthError(null);
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: {
+        redirectTo: `${window.location.origin}/auth/callback?next=/account`,
+      },
+    });
+    if (error) {
+      setAuthError(error.message);
+      setAuthLoading(false);
+    }
+  };
+
+  const handleResendVerification = async () => {
+    if (!supabase || !needsVerificationEmail) return;
+    setAuthLoading(true);
+    setAuthError(null);
+    const { error } = await supabase.auth.resend({
+      type: "signup",
+      email: needsVerificationEmail,
+      options: {
+        emailRedirectTo: `${window.location.origin}/auth/callback?next=/account`,
+      },
+    });
+    if (error) {
+      setAuthError(error.message);
+    } else {
+      setAuthNotice(
+        `Verification email resent to ${needsVerificationEmail}. Check your inbox.`
+      );
+      setNeedsVerificationEmail(null);
+    }
+    setAuthLoading(false);
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email) return;
+    if (!supabase) {
+      setAuthError("Authentication service is not configured.");
+      return;
+    }
+
+    setAuthLoading(true);
+    setAuthError(null);
+    setAuthNotice(null);
+    setNeedsVerificationEmail(null);
+
+    if (authMode === "forgot") {
+      if (!email.trim()) {
+        setAuthError("Please enter your account email address.");
+        setAuthLoading(false);
+        return;
+      }
+      const { error } = await supabase.auth.resetPasswordForEmail(
+        email.trim(),
+        {
+          redirectTo: `${window.location.origin}/auth/callback?next=/account?mode=reset`,
+        }
+      );
+      if (error) {
+        setAuthError(error.message);
+      } else {
+        setAuthNotice(
+          "Password reset link sent. Check your inbox to set a new password."
+        );
+      }
+      setAuthLoading(false);
+      return;
+    }
+
+    if (authMode === "reset") {
+      if (password.length < 8) {
+        setAuthError("New password must be at least 8 characters long.");
+        setAuthLoading(false);
+        return;
+      }
+      if (password !== confirmPassword) {
+        setAuthError("Passwords do not match.");
+        setAuthLoading(false);
+        return;
+      }
+      const { error } = await supabase.auth.updateUser({ password });
+      if (error) {
+        setAuthError(error.message);
+      } else {
+        setAuthNotice("Password updated successfully.");
+        setPassword("");
+        setConfirmPassword("");
+        setAuthMode("signin");
+      }
+      setAuthLoading(false);
+      return;
+    }
 
     const resolvedName =
       name.trim() ||
@@ -92,19 +234,91 @@ export default function AccountPage() {
         .split("@")[0]
         .replace(/[._-]/g, " ")
         .replace(/\b\w/g, (c) => c.toUpperCase());
-    const userData: StoredUser = {
-      name: resolvedName,
-      email: email.trim(),
-    };
 
-    if (typeof window !== "undefined") {
+    if (authMode === "signin") {
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: email.trim(),
+        password,
+      });
+      if (error) {
+        setAuthError(error.message);
+        if (error.message.toLowerCase().includes("confirm")) {
+          setNeedsVerificationEmail(email.trim());
+        }
+        setAuthLoading(false);
+        return;
+      }
+      const metaName =
+        (data.user?.user_metadata?.full_name as string | undefined) ||
+        resolvedName;
+      const userData: StoredUser = {
+        name: metaName,
+        email: data.user?.email ?? email.trim(),
+      };
       localStorage.setItem("gcollection_user", JSON.stringify(userData));
       window.dispatchEvent(new Event("gcollection_auth_change"));
+      setCurrentUser(userData);
+      setAuthLoading(false);
+      return;
     }
-    setCurrentUser(userData);
+
+    // authMode === "signup"
+    if (password.length < 8) {
+      setAuthError("Password must be at least 8 characters long.");
+      setAuthLoading(false);
+      return;
+    }
+
+    const { data, error } = await supabase.auth.signUp({
+      email: email.trim(),
+      password,
+      options: {
+        data: { full_name: resolvedName },
+        emailRedirectTo: `${window.location.origin}/auth/callback?next=/account`,
+      },
+    });
+    if (error) {
+      setAuthError(error.message);
+      setAuthLoading(false);
+      return;
+    }
+
+    fetch("/api/email", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        type: "welcome",
+        name: resolvedName,
+        email: email.trim(),
+      }),
+    }).catch(() => {});
+
+    if (data.user && data.session) {
+      await supabase.from("profiles").upsert({
+        id: data.user.id,
+        full_name: resolvedName,
+        email: email.trim(),
+      });
+      const userData: StoredUser = {
+        name: resolvedName,
+        email: email.trim(),
+      };
+      localStorage.setItem("gcollection_user", JSON.stringify(userData));
+      window.dispatchEvent(new Event("gcollection_auth_change"));
+      setCurrentUser(userData);
+    } else {
+      setAuthNotice(
+        "Account created! Check your email to verify your address, then sign in."
+      );
+      setNeedsVerificationEmail(email.trim());
+    }
+    setAuthLoading(false);
   };
 
-  const handleSignOut = () => {
+  const handleSignOut = async () => {
+    if (supabase) {
+      await supabase.auth.signOut();
+    }
     if (typeof window !== "undefined") {
       localStorage.removeItem("gcollection_user");
       window.dispatchEvent(new Event("gcollection_auth_change"));
@@ -120,7 +334,7 @@ export default function AccountPage() {
       <Navbar />
 
       <main className="flex-1 w-full">
-        {currentUser ? (
+        {currentUser && authMode !== "reset" ? (
           /* Logged-In Maker Studio Dashboard */
           <section className="w-full pt-28 sm:pt-32 pb-16 px-4 sm:px-6 md:px-10">
             <div className="max-w-5xl mx-auto space-y-8">
@@ -351,35 +565,55 @@ export default function AccountPage() {
 
               {/* Right Column: Clean Auth Card */}
               <div className="lg:col-span-6">
-                <div className="max-w-md mx-auto lg:ml-auto lg:mr-0 rounded-[28px] bg-white border border-[#3B2418]/10 shadow-[0_22px_50px_-15px_rgba(59,36,24,0.12)] p-6 sm:p-8">
-                  {/* Segmented Toggle */}
-                  <div className="grid grid-cols-2 p-1 rounded-full bg-[#F2E8DA]/80 border border-[#3B2418]/10 mb-6">
-                    <button
-                      type="button"
-                      onClick={() => setIsLogin(true)}
-                      className={`py-2 rounded-full text-xs font-extrabold uppercase tracking-wider transition-all cursor-pointer ${
-                        isLogin
-                          ? "bg-[#3B2418] text-white shadow-sm"
-                          : "text-[#3B2418]/70 hover:text-[#3B2418]"
-                      }`}
-                    >
-                      Sign In
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setIsLogin(false)}
-                      className={`py-2 rounded-full text-xs font-extrabold uppercase tracking-wider transition-all cursor-pointer ${
-                        !isLogin
-                          ? "bg-[#3B2418] text-white shadow-sm"
-                          : "text-[#3B2418]/70 hover:text-[#3B2418]"
-                      }`}
-                    >
-                      Create Account
-                    </button>
-                  </div>
+                <div className="max-w-md mx-auto lg:ml-auto lg:mr-0 rounded-[28px] bg-white border border-[#3B2418]/10 shadow-[0_22px_50px_-15px_rgba(59,36,24,0.12)] p-6 sm:p-8 space-y-5">
+                  {authMode === "signin" || authMode === "signup" ? (
+                    <div className="grid grid-cols-2 p-1 rounded-full bg-[#F2E8DA]/80 border border-[#3B2418]/10">
+                      <button
+                        type="button"
+                        onClick={() => switchMode("signin")}
+                        className={`py-2 rounded-full text-xs font-extrabold uppercase tracking-wider transition-all cursor-pointer ${
+                          authMode === "signin"
+                            ? "bg-[#3B2418] text-white shadow-sm"
+                            : "text-[#3B2418]/70 hover:text-[#3B2418]"
+                        }`}
+                      >
+                        Sign In
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => switchMode("signup")}
+                        className={`py-2 rounded-full text-xs font-extrabold uppercase tracking-wider transition-all cursor-pointer ${
+                          authMode === "signup"
+                            ? "bg-[#3B2418] text-white shadow-sm"
+                            : "text-[#3B2418]/70 hover:text-[#3B2418]"
+                        }`}
+                      >
+                        Create Account
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="flex items-center justify-between border-b border-[#3B2418]/10 pb-3">
+                      <div className="flex items-center gap-2">
+                        <KeyRound className="w-4 h-4 text-[#2B7EA8]" />
+                        <span className="text-xs font-black uppercase tracking-wider text-[#3B2418]">
+                          {authMode === "forgot"
+                            ? "Reset Password"
+                            : "Set New Password"}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => switchMode("signin")}
+                        className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-[#2B7EA8] hover:underline cursor-pointer"
+                      >
+                        <ArrowLeft className="w-3 h-3" />
+                        <span>Back</span>
+                      </button>
+                    </div>
+                  )}
 
                   <form onSubmit={handleSubmit} className="space-y-4">
-                    {!isLogin && (
+                    {authMode === "signup" && (
                       <div>
                         <label
                           htmlFor="account-name"
@@ -390,6 +624,7 @@ export default function AccountPage() {
                         <input
                           id="account-name"
                           type="text"
+                          required
                           value={name}
                           onChange={(e) => setName(e.target.value)}
                           placeholder="Ananya Nair"
@@ -398,59 +633,207 @@ export default function AccountPage() {
                       </div>
                     )}
 
-                    <div>
-                      <label
-                        htmlFor="account-email"
-                        className="block text-[11px] font-extrabold uppercase tracking-wider text-[#3B2418]/70 mb-1.5"
-                      >
-                        Email Address
-                      </label>
-                      <input
-                        id="account-email"
-                        type="email"
-                        required
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        placeholder="you@studio.com"
-                        className="w-full px-4 py-3 rounded-xl bg-[#FBF8F4] border border-[#3B2418]/15 text-sm text-[#3B2418] placeholder:text-[#3B2418]/40 focus:outline-none focus:border-[#8EC5FF] focus:ring-2 focus:ring-[#8EC5FF]/30 transition-all"
-                      />
-                    </div>
+                    {authMode !== "reset" && (
+                      <div>
+                        <label
+                          htmlFor="account-email"
+                          className="block text-[11px] font-extrabold uppercase tracking-wider text-[#3B2418]/70 mb-1.5"
+                        >
+                          Email Address
+                        </label>
+                        <input
+                          id="account-email"
+                          type="email"
+                          required
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                          placeholder="you@studio.com"
+                          className="w-full px-4 py-3 rounded-xl bg-[#FBF8F4] border border-[#3B2418]/15 text-sm text-[#3B2418] placeholder:text-[#3B2418]/40 focus:outline-none focus:border-[#8EC5FF] focus:ring-2 focus:ring-[#8EC5FF]/30 transition-all"
+                        />
+                      </div>
+                    )}
 
-                    <div>
-                      <label
-                        htmlFor="account-password"
-                        className="block text-[11px] font-extrabold uppercase tracking-wider text-[#3B2418]/70 mb-1.5"
-                      >
-                        Password
-                      </label>
-                      <input
-                        id="account-password"
-                        type="password"
-                        required
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        placeholder="••••••••"
-                        className="w-full px-4 py-3 rounded-xl bg-[#FBF8F4] border border-[#3B2418]/15 text-sm text-[#3B2418] placeholder:text-[#3B2418]/40 focus:outline-none focus:border-[#8EC5FF] focus:ring-2 focus:ring-[#8EC5FF]/30 transition-all"
-                      />
-                    </div>
+                    {(authMode === "signin" ||
+                      authMode === "signup" ||
+                      authMode === "reset") && (
+                      <div>
+                        <div className="flex items-center justify-between mb-1.5">
+                          <label
+                            htmlFor="account-password"
+                            className="block text-[11px] font-extrabold uppercase tracking-wider text-[#3B2418]/70"
+                          >
+                            {authMode === "reset" ? "New Password" : "Password"}
+                          </label>
+                          {authMode === "signin" && (
+                            <button
+                              type="button"
+                              onClick={() => switchMode("forgot")}
+                              className="text-[11px] font-bold text-[#2B7EA8] hover:underline cursor-pointer"
+                            >
+                              Forgot password?
+                            </button>
+                          )}
+                        </div>
+                        <div className="relative">
+                          <input
+                            id="account-password"
+                            type={showPassword ? "text" : "password"}
+                            required
+                            minLength={authMode === "signin" ? 1 : 8}
+                            value={password}
+                            onChange={(e) => setPassword(e.target.value)}
+                            placeholder="••••••••"
+                            className="w-full pl-4 pr-11 py-3 rounded-xl bg-[#FBF8F4] border border-[#3B2418]/15 text-sm text-[#3B2418] placeholder:text-[#3B2418]/40 focus:outline-none focus:border-[#8EC5FF] focus:ring-2 focus:ring-[#8EC5FF]/30 transition-all"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setShowPassword((s) => !s)}
+                            aria-label={
+                              showPassword ? "Hide password" : "Show password"
+                            }
+                            className="absolute right-3 top-1/2 -translate-y-1/2 text-[#3B2418]/50 hover:text-[#3B2418] p-1 cursor-pointer"
+                          >
+                            {showPassword ? (
+                              <EyeOff className="w-4 h-4" />
+                            ) : (
+                              <Eye className="w-4 h-4" />
+                            )}
+                          </button>
+                        </div>
+                        {(authMode === "signup" || authMode === "reset") && (
+                          <p className="text-[10px] text-[#3B2418]/55 mt-1">
+                            Minimum 8 characters required.
+                          </p>
+                        )}
+                      </div>
+                    )}
+
+                    {authMode === "reset" && (
+                      <div>
+                        <label
+                          htmlFor="account-confirm-password"
+                          className="block text-[11px] font-extrabold uppercase tracking-wider text-[#3B2418]/70 mb-1.5"
+                        >
+                          Confirm New Password
+                        </label>
+                        <input
+                          id="account-confirm-password"
+                          type={showPassword ? "text" : "password"}
+                          required
+                          minLength={8}
+                          value={confirmPassword}
+                          onChange={(e) => setConfirmPassword(e.target.value)}
+                          placeholder="••••••••"
+                          className="w-full px-4 py-3 rounded-xl bg-[#FBF8F4] border border-[#3B2418]/15 text-sm text-[#3B2418] placeholder:text-[#3B2418]/40 focus:outline-none focus:border-[#8EC5FF] focus:ring-2 focus:ring-[#8EC5FF]/30 transition-all"
+                        />
+                      </div>
+                    )}
+
+                    {authError && (
+                      <div className="text-xs font-bold text-red-700 bg-red-50 border border-red-200 rounded-xl px-4 py-2.5 space-y-2">
+                        <p>{authError}</p>
+                        {needsVerificationEmail && (
+                          <button
+                            type="button"
+                            onClick={() => void handleResendVerification()}
+                            className="text-[11px] underline font-extrabold uppercase tracking-wider text-[#3B2418] cursor-pointer"
+                          >
+                            Resend verification email
+                          </button>
+                        )}
+                      </div>
+                    )}
+
+                    {authNotice && (
+                      <div className="text-xs font-bold text-[#2B7EA8] bg-[#8EC5FF]/15 border border-[#8EC5FF]/40 rounded-xl px-4 py-2.5 space-y-2">
+                        <p>{authNotice}</p>
+                        {needsVerificationEmail && (
+                          <button
+                            type="button"
+                            onClick={() => void handleResendVerification()}
+                            className="text-[11px] underline font-extrabold uppercase tracking-wider text-[#3B2418] cursor-pointer"
+                          >
+                            Resend verification email
+                          </button>
+                        )}
+                      </div>
+                    )}
 
                     <button
                       type="submit"
-                      className="w-full mt-2 inline-flex items-center justify-center gap-2 py-3.5 px-6 rounded-full bg-[#3B2418] hover:bg-[#8EC5FF] text-white hover:text-[#3B2418] text-xs font-black uppercase tracking-wider transition-colors shadow-sm cursor-pointer"
+                      disabled={authLoading}
+                      className="w-full inline-flex items-center justify-center gap-2 py-3.5 px-6 rounded-full bg-[#3B2418] hover:bg-[#8EC5FF] disabled:opacity-60 text-white hover:text-[#3B2418] text-xs font-black uppercase tracking-wider transition-colors shadow-sm cursor-pointer"
                     >
-                      {isLogin ? (
+                      {authMode === "signin" && (
                         <>
                           <LogIn className="w-4 h-4" />
-                          <span>Sign In</span>
+                          <span>{authLoading ? "Signing In..." : "Sign In"}</span>
                         </>
-                      ) : (
+                      )}
+                      {authMode === "signup" && (
                         <>
                           <UserPlus className="w-4 h-4" />
-                          <span>Create Account</span>
+                          <span>
+                            {authLoading ? "Creating..." : "Create Account"}
+                          </span>
+                        </>
+                      )}
+                      {authMode === "forgot" && (
+                        <>
+                          <Mail className="w-4 h-4" />
+                          <span>
+                            {authLoading ? "Sending..." : "Send Reset Link"}
+                          </span>
+                        </>
+                      )}
+                      {authMode === "reset" && (
+                        <>
+                          <ShieldCheck className="w-4 h-4" />
+                          <span>
+                            {authLoading ? "Updating..." : "Update Password"}
+                          </span>
                         </>
                       )}
                     </button>
                   </form>
+
+                  {(authMode === "signin" || authMode === "signup") && (
+                    <div className="space-y-3 pt-1">
+                      <div className="relative flex items-center justify-center">
+                        <span className="w-full border-t border-[#3B2418]/10" />
+                        <span className="px-3 bg-white text-[10px] font-bold uppercase tracking-widest text-[#3B2418]/45">
+                          Or
+                        </span>
+                        <span className="w-full border-t border-[#3B2418]/10" />
+                      </div>
+                      <button
+                        type="button"
+                        disabled={authLoading}
+                        onClick={() => void handleGoogleSignIn()}
+                        className="w-full inline-flex items-center justify-center gap-2.5 py-3 px-4 rounded-full bg-[#FBF8F4] hover:bg-[#F2E8DA] border border-[#3B2418]/15 text-xs font-extrabold uppercase tracking-wider text-[#3B2418] transition-colors cursor-pointer"
+                      >
+                        <svg className="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true">
+                          <path
+                            fill="#4285F4"
+                            d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
+                          />
+                          <path
+                            fill="#34A853"
+                            d="M12 24c3.3 0 6.08-1.09 8.11-2.96l-3.88-3.05c-1.08.73-2.46 1.16-4.23 1.16-3.25 0-6.01-2.19-7-5.15H.99v3.14C3.03 21.2 7.21 24 12 24Z"
+                          />
+                          <path
+                            fill="#FBBC05"
+                            d="M5 14c-.25-.73-.39-1.51-.39-2.32s.14-1.59.39-2.32V6.22H.99A11.96 11.96 0 0 0 0 11.68c0 1.93.46 3.76 1.29 5.38L5 14Z"
+                          />
+                          <path
+                            fill="#EA4335"
+                            d="M12 4.75c1.8 0 3.41.62 4.68 1.84l3.51-3.51C18.07 1.19 15.3 0 12 0 7.21 0 3.03 2.8.99 6.22l4.01 3.14c.99-2.96 3.75-5.15 7-5.15Z"
+                          />
+                        </svg>
+                        <span>Continue with Google</span>
+                      </button>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>

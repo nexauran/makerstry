@@ -15,11 +15,25 @@ import {
   Compass,
   Package,
   Heart,
+  LayoutGrid,
+  Palette,
+  Bookmark,
+  Play,
 } from "lucide-react";
+import { checkIsAdminUser } from "@/components/AdminSectionShell";
 
 export default function BottomNav() {
   const pathname = usePathname();
   const [wishlistCount, setWishlistCount] = useState(0);
+  const [isAdmin, setIsAdmin] = useState(false);
+
+  const adminTabs = [
+    { id: "admin-overview", label: "Overview", href: "/admin", icon: LayoutGrid },
+    { id: "admin-orders", label: "Orders", href: "/admin/orders", icon: Package },
+    { id: "admin-products", label: "Products", href: "/admin/products", icon: Palette },
+    { id: "admin-ideas", label: "Ideas", href: "/admin/moodboards", icon: Bookmark },
+    { id: "admin-reels", label: "Reels", href: "/admin/reels", icon: Play },
+  ];
 
   const nav1Tabs = [
     { id: "home", label: "Home", href: "/", icon: Home },
@@ -29,7 +43,18 @@ export default function BottomNav() {
     { id: "wishlist", label: "Wishlist", href: "/wishlist", icon: Heart },
   ];
 
-  const getActiveTabFromPath = (path: string | null) => {
+  const useAdminTabs = isAdmin || Boolean(pathname?.startsWith("/admin"));
+  const activeList = useAdminTabs ? adminTabs : nav1Tabs;
+
+  const getActiveTabFromPath = (path: string | null, adminMode: boolean) => {
+    if (adminMode) {
+      if (!path || path === "/admin") return "admin-overview";
+      if (path.startsWith("/admin/orders")) return "admin-orders";
+      if (path.startsWith("/admin/products")) return "admin-products";
+      if (path.startsWith("/admin/moodboards")) return "admin-ideas";
+      if (path.startsWith("/admin/reels")) return "admin-reels";
+      return "";
+    }
     if (!path || path === "/") return "home";
     if (path.startsWith("/shop")) return "shop";
     if (path.startsWith("/discover")) return "discover";
@@ -38,11 +63,25 @@ export default function BottomNav() {
     return "";
   };
 
-  const [activeTab, setActiveTab] = useState(() => getActiveTabFromPath(pathname));
+  const [activeTab, setActiveTab] = useState(() =>
+    getActiveTabFromPath(pathname, Boolean(pathname?.startsWith("/admin")))
+  );
 
   useEffect(() => {
-    setActiveTab(getActiveTabFromPath(pathname));
-  }, [pathname]);
+    const verifyAdmin = async () => {
+      const res = await checkIsAdminUser();
+      setIsAdmin(res.isAdmin);
+    };
+    void verifyAdmin();
+    window.addEventListener("gcollection_auth_change", verifyAdmin);
+    return () => {
+      window.removeEventListener("gcollection_auth_change", verifyAdmin);
+    };
+  }, []);
+
+  useEffect(() => {
+    setActiveTab(getActiveTabFromPath(pathname, useAdminTabs));
+  }, [pathname, useAdminTabs]);
 
   useEffect(() => {
     const syncWishlistCount = () => {
@@ -65,7 +104,7 @@ export default function BottomNav() {
     return null;
   }
 
-  const nav1ActiveIndex = nav1Tabs.findIndex((t) => t.id === activeTab);
+  const nav1ActiveIndex = activeList.findIndex((t) => t.id === activeTab);
 
   return (
     <aside
@@ -82,8 +121,8 @@ export default function BottomNav() {
             <div
               className="absolute top-1.5 bottom-1.5 rounded-full shadow-[0_4px_16px_rgba(59,36,24,0.25)] transition-all duration-450 ease-[cubic-bezier(0.34,1.65,0.64,1)] z-0"
               style={{
-                width: `calc((100% - 12px) / ${nav1Tabs.length})`,
-                left: `calc(6px + ${nav1ActiveIndex} * ((100% - 12px) / ${nav1Tabs.length}))`,
+                width: `calc((100% - 12px) / ${activeList.length})`,
+                left: `calc(6px + ${nav1ActiveIndex} * ((100% - 12px) / ${activeList.length}))`,
               }}
             >
               {/* Inner Jelly Squash & Stretch Core triggered on active tab change */}
@@ -94,7 +133,7 @@ export default function BottomNav() {
             </div>
           )}
 
-          {nav1Tabs.map((tab) => {
+          {activeList.map((tab) => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.id;
             return (

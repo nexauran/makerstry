@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   ArrowUpRight,
@@ -17,6 +17,7 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { FEATURED_PRODUCTS } from "@/lib/catalog";
 import { addToCart } from "@/lib/cart";
+import { supabase } from "@/lib/supabase";
 
 type OrderStatus = "in-transit" | "delivered";
 
@@ -71,10 +72,70 @@ export default function MyOrderPage() {
   const [searchId, setSearchId] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | OrderStatus>("all");
   const [reorderedId, setReorderedId] = useState<string | null>(null);
+  const [orders, setOrders] = useState<StudioOrder[]>(SAMPLE_ORDERS);
+
+  useEffect(() => {
+    if (!supabase) return;
+    let active = true;
+
+    const loadOrders = async () => {
+      const { data: userData } = await supabase!.auth.getUser();
+      if (!userData.user) return;
+
+      const { data: rows } = await supabase!
+        .from("orders")
+        .select(
+          "order_code, created_at, status, destination, order_items(product_id, qty)"
+        )
+        .eq("user_id", userData.user.id)
+        .order("created_at", { ascending: false });
+
+      if (!active || !rows || rows.length === 0) return;
+
+      const mapped: StudioOrder[] = rows.map((row) => {
+        const isDelivered = row.status === "delivered";
+        const isTransit = row.status === "in_transit";
+        return {
+          id: row.order_code as string,
+          date: new Date(row.created_at as string).toLocaleDateString("en-IN", {
+            day: "2-digit",
+            month: "short",
+            year: "numeric",
+          }),
+          status: isDelivered ? "delivered" : "in-transit",
+          statusLabel: isDelivered
+            ? "Delivered"
+            : isTransit
+              ? "In Transit"
+              : "Order Placed",
+          stepIndex: isDelivered ? 3 : isTransit ? 2 : 0,
+          trackingNote: isDelivered
+            ? "Delivered safely in corner-guarded studio box"
+            : "Received at MakersArk Studio, Kannur · Preparing dispatch",
+          destination: (row.destination as string) || "India",
+          items: Array.isArray(row.order_items)
+            ? row.order_items.map(
+                (it: { product_id: number; qty: number }) => ({
+                  productId: it.product_id,
+                  qty: it.qty,
+                })
+              )
+            : [],
+        };
+      });
+
+      setOrders([...mapped, ...SAMPLE_ORDERS]);
+    };
+
+    loadOrders();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const filteredOrders = useMemo(() => {
     const q = searchId.trim().toLowerCase();
-    return SAMPLE_ORDERS.filter((order) => {
+    return orders.filter((order) => {
       const matchesStatus =
         statusFilter === "all" || order.status === statusFilter;
       if (!matchesStatus) return false;
@@ -84,7 +145,7 @@ export default function MyOrderPage() {
         order.destination.toLowerCase().includes(q)
       );
     });
-  }, [searchId, statusFilter]);
+  }, [orders, searchId, statusFilter]);
 
   const handleReorder = (order: StudioOrder) => {
     order.items.forEach((item) => {

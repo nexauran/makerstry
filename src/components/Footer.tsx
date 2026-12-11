@@ -4,14 +4,29 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, Check, Mail, MapPin } from "lucide-react";
 import { COOKIE_RESET_EVENT } from "@/components/CookieConsent";
+import { supabase } from "@/lib/supabase";
 
 export default function Footer() {
   const [email, setEmail] = useState("");
   const [subscribed, setSubscribed] = useState(false);
 
-  const handleSubscribe = (e: React.FormEvent) => {
+  const handleSubscribe = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email.trim()) return;
+    const trimmed = email.trim();
+    if (!trimmed) return;
+
+    if (supabase) {
+      await supabase
+        .from("newsletter_subscribers")
+        .insert({ email: trimmed });
+    }
+
+    fetch("/api/email", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ type: "newsletter", email: trimmed }),
+    }).catch(() => {});
+
     setSubscribed(true);
     setEmail("");
     setTimeout(() => setSubscribed(false), 3000);

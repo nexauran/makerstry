@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import Navbar from "@/components/Navbar";
 import { FEATURED_PRODUCTS } from "@/lib/catalog";
+import { supabase } from "@/lib/supabase";
 import {
   CART_EVENT,
   CartItem,
@@ -28,6 +29,8 @@ const SHIPPING_FEE = 79;
 export default function CartPage() {
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
   const [checkedOut, setCheckedOut] = useState(false);
+  const [placedOrderCode, setPlacedOrderCode] = useState<string | null>(null);
+  const [checkingOut, setCheckingOut] = useState(false);
 
   useEffect(() => {
     const sync = () => setCartItems(getCartItems());
@@ -60,8 +63,78 @@ export default function CartPage() {
     Math.round((subtotal / FREE_SHIPPING_THRESHOLD) * 100)
   );
 
-  const handleCheckout = () => {
+  const handleCheckout = async () => {
+    if (enrichedItems.length === 0 || checkingOut) return;
+    setCheckingOut(true);
+
+    const orderCode = `MA-${Math.floor(1000 + Math.random() * 9000)}`;
+    let customerEmail: string | undefined;
+    let customerName: string | undefined;
+
+    try {
+      const stored = localStorage.getItem("gcollection_user");
+      if (stored) {
+        const parsed = JSON.parse(stored) as { name?: string; email?: string };
+        customerEmail = parsed.email || undefined;
+        customerName = parsed.name || undefined;
+      }
+    } catch {
+      // ignore
+    }
+
+    if (supabase) {
+      const { data: userData } = await supabase.auth.getUser();
+      const user = userData.user;
+      if (user?.email) customerEmail = user.email;
+      if (user?.user_metadata?.full_name) {
+        customerName = user.user_metadata.full_name as string;
+      }
+
+      const { data: orderRow, error: orderError } = await supabase
+        .from("orders")
+        .insert({
+          order_code: orderCode,
+          user_id: user?.id ?? null,
+          customer_name: customerName ?? null,
+          customer_email: customerEmail ?? null,
+          status: "order_placed",
+          total_amount: total,
+        })
+        .select("id")
+        .single();
+
+      if (!orderError && orderRow) {
+        await supabase.from("order_items").insert(
+          enrichedItems.map((item) => ({
+            order_id: orderRow.id,
+            product_id: item.product.id,
+            qty: item.qty,
+            unit_price: item.product.price,
+          }))
+        );
+      }
+    }
+
+    fetch("/api/email", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        type: "order",
+        orderCode,
+        email: customerEmail,
+        name: customerName,
+        total,
+        items: enrichedItems.map((item) => ({
+          title: item.product.title,
+          qty: item.qty,
+          price: item.product.price,
+        })),
+      }),
+    }).catch(() => {});
+
+    setPlacedOrderCode(orderCode);
     clearCart();
+    setCheckingOut(false);
     setCheckedOut(true);
   };
 
@@ -101,16 +174,34 @@ export default function CartPage() {
               Order Request Received
             </h2>
             <p className="text-sm text-[#3B2418]/70 max-w-md mx-auto mb-6">
-              Thank you for crafting with Makers Ark! Your studio items are
+              Thank you for crafting with Makers Ark!{" "}
+              {placedOrderCode && (
+                <>
+                  Your order{" "}
+                  <span className="font-black text-[#3B2418]">
+                    #{placedOrderCode}
+                  </span>{" "}
+                  is{" "}
+                </>
+              )}
+              {!placedOrderCode && "Your studio items are "}
               reserved and ready for confirmation.
             </p>
-            <Link
-              href="/"
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#3B2418] hover:bg-[#8EC5FF] text-white hover:text-[#3B2418] text-xs font-extrabold uppercase tracking-wider transition-colors"
-            >
-              <span>Back to Home</span>
-              <ArrowUpRight className="w-4 h-4" />
-            </Link>
+            <div className="flex flex-wrap items-center justify-center gap-3">
+              <Link
+                href="/my-order"
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#3B2418] hover:bg-[#8EC5FF] text-white hover:text-[#3B2418] text-xs font-extrabold uppercase tracking-wider transition-colors"
+              >
+                <span>Track Order</span>
+                <ArrowUpRight className="w-4 h-4" />
+              </Link>
+              <Link
+                href="/shop"
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#FBF8F4] hover:bg-[#F2E8DA] text-[#3B2418] border border-[#3B2418]/15 text-xs font-extrabold uppercase tracking-wider transition-colors"
+              >
+                <span>Back to Shop</span>
+              </Link>
+            </div>
           </div>
         ) : enrichedItems.length === 0 ? (
           <div className="relative overflow-hidden rounded-[28px] sm:rounded-[34px] bg-white border border-[#3B2418]/10 shadow-[0_22px_50px_-15px_rgba(59,36,24,0.10)] p-7 sm:p-12">
