@@ -40,7 +40,7 @@ export default function AdminProductsPage() {
   }, []);
 
   useEffect(() => {
-    void loadProducts();
+    void Promise.resolve().then(() => loadProducts());
   }, [loadProducts]);
 
   const handleSave = async (e: React.FormEvent) => {

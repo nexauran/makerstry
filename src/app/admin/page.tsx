@@ -90,7 +90,7 @@ export default function AdminOverviewPage() {
   }, []);
 
   useEffect(() => {
-    void loadOverview();
+    void Promise.resolve().then(() => loadOverview());
   }, [loadOverview]);
 
   const sections = [

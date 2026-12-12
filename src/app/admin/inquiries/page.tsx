@@ -20,7 +20,7 @@ export default function AdminInquiriesPage() {
   }, []);
 
   useEffect(() => {
-    void loadInquiries();
+    void Promise.resolve().then(() => loadInquiries());
   }, [loadInquiries]);
 
   return (

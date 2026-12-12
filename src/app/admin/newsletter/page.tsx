@@ -20,7 +20,7 @@ export default function AdminNewsletterPage() {
   }, []);
 
   useEffect(() => {
-    void loadSubscribers();
+    void Promise.resolve().then(() => loadSubscribers());
   }, [loadSubscribers]);
 
   return (

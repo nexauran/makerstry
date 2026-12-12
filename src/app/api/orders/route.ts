@@ -43,8 +43,19 @@ const OrderRequestSchema = z.object({
     .max(50),
   customerName: z.string().trim().max(120).optional(),
   customerEmail: z.string().trim().email().max(180).optional(),
+  customerPhone: z.string().trim().min(7).max(20).optional(),
+  shippingAddress: z.string().trim().min(5).max(300).optional(),
+  city: z.string().trim().min(2).max(80).optional(),
+  pincode: z.string().trim().min(4).max(12).optional(),
   destination: z.string().trim().max(120).optional(),
+  paymentMethod: z.enum(["cod", "upi", "card"]).optional(),
+  idempotencyKey: z.string().trim().min(8).max(80).optional(),
 });
+
+const processedIdempotencyKeys = new Map<
+  string,
+  { orderCode: string; totalAmount: number; expiresAt: number }
+>();
 
 export async function POST(req: Request) {
   try {
@@ -67,28 +78,70 @@ export async function POST(req: Request) {
 
     const body = parsed.data;
     const validItems = body.items;
+    const idempotencyKey =
+      req.headers.get("idempotency-key")?.trim() || body.idempotencyKey;
 
     const authHeader = req.headers.get("authorization");
     const accessToken = authHeader?.startsWith("Bearer ")
       ? authHeader.slice(7)
       : undefined;
 
-    const db = getServerSupabase(accessToken);
-    let userId: string | null = null;
-    let customerName = (body.customerName ?? "").trim() || null;
-    let customerEmail = (body.customerEmail ?? "").trim() || null;
-
-    if (db && accessToken) {
-      const { data: userData } = await db.auth.getUser(accessToken);
-      if (userData.user) {
-        userId = userData.user.id;
-        customerEmail = userData.user.email ?? customerEmail;
-        customerName =
-          (userData.user.user_metadata?.full_name as string | undefined) ||
-          customerName;
-      }
+    if (!accessToken) {
+      return NextResponse.json(
+        { ok: false, error: "Please sign in to place an order." },
+        { status: 401 }
+      );
     }
 
+    const db = getServerSupabase(accessToken);
+    if (!db) {
+      return NextResponse.json(
+        { ok: false, error: "Order service is temporarily unavailable." },
+        { status: 503 }
+      );
+    }
+
+    const { data: userData, error: authErr } = await db.auth.getUser(accessToken);
+    if (authErr || !userData.user) {
+      return NextResponse.json(
+        { ok: false, error: "Your session has expired. Please sign in again." },
+        { status: 401 }
+      );
+    }
+
+    const userId = userData.user.id;
+    const customerEmail = userData.user.email ?? (body.customerEmail ?? "").trim();
+    const customerName =
+      (userData.user.user_metadata?.full_name as string | undefined) ||
+      (body.customerName ?? "").trim() ||
+      null;
+
+    if (idempotencyKey) {
+      if (db) {
+        const { data: existingOrder } = await db
+          .from("orders")
+          .select("order_code, total_amount")
+          .eq("idempotency_key", idempotencyKey)
+          .maybeSingle();
+        if (existingOrder) {
+          return NextResponse.json({
+            ok: true,
+            orderCode: existingOrder.order_code,
+            totalAmount: existingOrder.total_amount,
+            deduplicated: true,
+          });
+        }
+      }
+      const cached = processedIdempotencyKeys.get(idempotencyKey);
+      if (cached && cached.expiresAt > Date.now()) {
+        return NextResponse.json({
+          ok: true,
+          orderCode: cached.orderCode,
+          totalAmount: cached.totalAmount,
+          deduplicated: true,
+        });
+      }
+    }
     // Authoritative server-side price lookup (never trust client totals)
     const priceMap = new Map<number, { title: string; price: number }>();
     for (const p of FEATURED_PRODUCTS) {
@@ -139,6 +192,15 @@ export async function POST(req: Request) {
     const totalAmount = subtotal + shipping;
     const orderCode = `MA-${crypto.randomBytes(4).toString("hex").toUpperCase()}`;
 
+    const resolvedDestination =
+      body.city && body.pincode
+        ? `${body.city}, ${body.pincode}`
+        : body.city || body.destination || "India";
+
+    const paymentMethod = body.paymentMethod ?? "cod";
+    const paymentStatus =
+      paymentMethod === "cod" ? "pending" : "awaiting_payment";
+
     if (db) {
       const { data: orderRow, error: orderError } = await db
         .from("orders")
@@ -147,9 +209,16 @@ export async function POST(req: Request) {
           user_id: userId,
           customer_name: customerName,
           customer_email: customerEmail,
-          destination: (body.destination ?? "India").slice(0, 120),
+          customer_phone: body.customerPhone ?? null,
+          shipping_address: body.shippingAddress ?? null,
+          city: body.city ?? null,
+          pincode: body.pincode ?? null,
+          destination: resolvedDestination.slice(0, 120),
+          payment_method: paymentMethod,
+          payment_status: paymentStatus,
           status: "order_placed",
           total_amount: totalAmount,
+          ...(idempotencyKey ? { idempotency_key: idempotencyKey } : {}),
         })
         .select("id")
         .single();
@@ -172,8 +241,21 @@ export async function POST(req: Request) {
       );
 
       if (itemsError) {
-        console.error("Order items insert error:", itemsError.message);
+        console.error("Order items insert error, rolling back order:", itemsError.message);
+        await db.from("orders").delete().eq("id", orderRow.id);
+        return NextResponse.json(
+          { ok: false, error: "Failed to record order items. Order rolled back." },
+          { status: 500 }
+        );
       }
+    }
+
+    if (idempotencyKey) {
+      processedIdempotencyKeys.set(idempotencyKey, {
+        orderCode,
+        totalAmount,
+        expiresAt: Date.now() + 10 * 60 * 1000,
+      });
     }
 
     if (resend) {

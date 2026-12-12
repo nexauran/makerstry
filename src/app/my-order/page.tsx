@@ -73,18 +73,14 @@ export default function MyOrderPage() {
   const [statusFilter, setStatusFilter] = useState<"all" | OrderStatus>("all");
   const [reorderedId, setReorderedId] = useState<string | null>(null);
   const [orders, setOrders] = useState<StudioOrder[]>(SAMPLE_ORDERS);
-  const [loadingOrders, setLoadingOrders] = useState(true);
+  const [loadingOrders, setLoadingOrders] = useState(Boolean(supabase));
   const [isSignedIn, setIsSignedIn] = useState(false);
 
   useEffect(() => {
-    if (!supabase) {
-      setLoadingOrders(false);
-      return;
-    }
+    if (!supabase) return;
     let active = true;
 
     const loadOrders = async () => {
-      setLoadingOrders(true);
       const { data: userData } = await supabase!.auth.getUser();
       if (!active) return;
 
@@ -147,9 +143,11 @@ export default function MyOrderPage() {
       setLoadingOrders(false);
     };
 
-    loadOrders();
+    void Promise.resolve().then(() => loadOrders());
+    window.addEventListener("gcollection_auth_change", loadOrders);
     return () => {
       active = false;
+      window.removeEventListener("gcollection_auth_change", loadOrders);
     };
   }, []);
 
@@ -278,6 +276,27 @@ export default function MyOrderPage() {
                     className="h-44 rounded-[26px] bg-white border border-[#3B2418]/10 animate-pulse"
                   />
                 ))}
+              </div>
+            ) : !isSignedIn ? (
+              <div className="rounded-[28px] bg-white border border-[#3B2418]/10 p-10 sm:p-14 text-center shadow-xs space-y-4 max-w-xl mx-auto">
+                <div className="w-12 h-12 rounded-2xl bg-[#3B2418] text-[#8EC5FF] flex items-center justify-center mx-auto">
+                  <Package className="w-5 h-5" />
+                </div>
+                <h2 className="text-xl sm:text-2xl font-black uppercase tracking-tight">
+                  Sign In to View Your Orders
+                </h2>
+                <p className="text-xs sm:text-sm text-[#3B2418]/65 max-w-sm mx-auto">
+                  Please sign in to your MakersArk account to view your orders, track deliveries, or reorder kits.
+                </p>
+                <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+                  <Link
+                    href="/account?next=/my-order"
+                    className="inline-flex items-center gap-1.5 px-6 py-3 rounded-full bg-[#3B2418] hover:bg-[#8EC5FF] text-white hover:text-[#3B2418] text-xs font-extrabold uppercase tracking-wider transition-colors"
+                  >
+                    <span>Sign In / Create Account</span>
+                    <ArrowUpRight className="w-3.5 h-3.5" />
+                  </Link>
+                </div>
               </div>
             ) : filteredOrders.length === 0 ? (
               <div className="rounded-[28px] bg-white border border-[#3B2418]/10 p-10 sm:p-14 text-center shadow-xs space-y-4">

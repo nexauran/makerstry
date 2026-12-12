@@ -21,7 +21,7 @@ export default function AdminCreatorsPage() {
   }, []);
 
   useEffect(() => {
-    void loadCreators();
+    void Promise.resolve().then(() => loadCreators());
   }, [loadCreators]);
 
   const updateCreatorStatus = async (id: string, status: string) => {

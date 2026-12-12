@@ -17,7 +17,7 @@ export default function AdminCategoriesPage() {
   }, []);
 
   useEffect(() => {
-    void loadCategories();
+    void Promise.resolve().then(() => loadCategories());
   }, [loadCategories]);
 
   const handleSave = async (e: React.FormEvent) => {

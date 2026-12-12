@@ -29,6 +29,9 @@ export async function GET() {
         resend: Boolean(process.env.RESEND_API_KEY) ? "configured" : "missing",
       },
     },
-    { status: healthy ? 200 : 503 }
+    {
+      status: healthy ? 200 : 503,
+      headers: { "Cache-Control": "no-store, max-age=0" },
+    }
   );
 }

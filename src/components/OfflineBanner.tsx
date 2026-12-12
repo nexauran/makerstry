@@ -9,7 +9,7 @@ export default function OfflineBanner() {
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    setIsOffline(!navigator.onLine);
+    void Promise.resolve().then(() => setIsOffline(!navigator.onLine));
 
     const handleOffline = () => {
       setIsOffline(true);

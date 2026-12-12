@@ -181,7 +181,7 @@ export default function Navbar() {
 
   // Close menu on route change
   useEffect(() => {
-    setMobileMenuOpen(false);
+    void Promise.resolve().then(() => setMobileMenuOpen(false));
   }, [pathname]);
 
   // Prevent background scroll when mobile drawer is open

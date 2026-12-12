@@ -25,6 +25,8 @@ export interface OrderRow {
   city: string | null;
   pincode: string | null;
   destination: string;
+  payment_method?: string;
+  payment_status?: string;
   order_items?: OrderItemRow[];
   total_amount: number;
   status: string;

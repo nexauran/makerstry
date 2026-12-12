@@ -316,7 +316,7 @@ export function buildOrderCustomerEmail(payload: {
       </p>
       ${renderOrderItemsTable(payload.items, payload.total)}
       <p style="margin:0;font-size:12px;color:#6E5649;">
-        You can track packing and dispatch status anytime from your My Orders page.
+        <strong>What happens next:</strong> Once our studio verifies stock availability, you&apos;ll receive a WhatsApp message to confirm your order and receive your selected payment link or dispatch update.
       </p>
     `,
     ctaLabel: "Track Your Order",

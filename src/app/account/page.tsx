@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
   ArrowRight,
@@ -42,7 +43,9 @@ interface StoredUser {
 type AuthMode = "signin" | "signup" | "forgot" | "reset";
 
 export default function AccountPage() {
+  const router = useRouter();
   const [authMode, setAuthMode] = useState<AuthMode>("signin");
+  const [nextPath, setNextPath] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -65,7 +68,11 @@ export default function AccountPage() {
     if (typeof window === "undefined") return;
     const params = new URLSearchParams(window.location.search);
     if (params.get("mode") === "reset") {
-      setAuthMode("reset");
+      void Promise.resolve().then(() => setAuthMode("reset"));
+    }
+    const nextParam = params.get("next");
+    if (nextParam && nextParam.startsWith("/")) {
+      void Promise.resolve().then(() => setNextPath(nextParam));
     }
   }, []);
 
@@ -143,10 +150,11 @@ export default function AccountPage() {
     if (!supabase) return;
     setAuthLoading(true);
     setAuthError(null);
+    const redirectNext = nextPath || "/account";
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {
-        redirectTo: `${window.location.origin}/auth/callback?next=/account`,
+        redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(redirectNext)}`,
       },
     });
     if (error) {
@@ -313,6 +321,7 @@ export default function AccountPage() {
       window.dispatchEvent(new Event("gcollection_auth_change"));
       setCurrentUser(userData);
       setAuthLoading(false);
+      if (nextPath) router.replace(nextPath);
       return;
     }
 

@@ -80,7 +80,9 @@ export default function BottomNav() {
   }, []);
 
   useEffect(() => {
-    setActiveTab(getActiveTabFromPath(pathname, useAdminTabs));
+    void Promise.resolve().then(() =>
+      setActiveTab(getActiveTabFromPath(pathname, useAdminTabs))
+    );
   }, [pathname, useAdminTabs]);
 
   useEffect(() => {

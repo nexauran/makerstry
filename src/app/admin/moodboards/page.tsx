@@ -48,7 +48,7 @@ export default function AdminMoodboardsPage() {
   }, []);
 
   useEffect(() => {
-    void loadIdeas();
+    void Promise.resolve().then(() => loadIdeas());
   }, [loadIdeas]);
 
   const handleSave = async (e: React.FormEvent) => {

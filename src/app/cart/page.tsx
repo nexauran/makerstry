@@ -5,9 +5,6 @@ import Link from "next/link";
 import Navbar from "@/components/Navbar";
 import { FEATURED_PRODUCTS } from "@/lib/catalog";
 import { supabase } from "@/lib/supabase";
-import { trackEvent } from "@/lib/analytics";
-import { notifyToast } from "@/lib/toast";
-import { fetchWithRetry } from "@/lib/fetchWithRetry";
 import {
   CART_EVENT,
   CartItem,
@@ -18,9 +15,9 @@ import {
 } from "@/lib/cart";
 import {
   ArrowUpRight,
-  CheckCircle2,
   Minus,
   Plus,
+  ShieldCheck,
   ShoppingBag,
   Trash2,
   Truck,
@@ -31,18 +28,27 @@ const SHIPPING_FEE = 79;
 
 export default function CartPage() {
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
-  const [checkedOut, setCheckedOut] = useState(false);
-  const [placedOrderCode, setPlacedOrderCode] = useState<string | null>(null);
-  const [checkingOut, setCheckingOut] = useState(false);
+  const [isSignedIn, setIsSignedIn] = useState(false);
+  const [authChecking, setAuthChecking] = useState(Boolean(supabase));
 
   useEffect(() => {
     const sync = () => setCartItems(getCartItems());
     sync();
+    const checkSession = async () => {
+      if (supabase) {
+        const { data } = await supabase.auth.getSession();
+        setIsSignedIn(Boolean(data.session?.user));
+      }
+      setAuthChecking(false);
+    };
+    void checkSession();
     window.addEventListener(CART_EVENT, sync);
     window.addEventListener("storage", sync);
+    window.addEventListener("gcollection_auth_change", checkSession);
     return () => {
       window.removeEventListener(CART_EVENT, sync);
       window.removeEventListener("storage", sync);
+      window.removeEventListener("gcollection_auth_change", checkSession);
     };
   }, []);
 
@@ -65,80 +71,6 @@ export default function CartPage() {
     100,
     Math.round((subtotal / FREE_SHIPPING_THRESHOLD) * 100)
   );
-
-  const handleCheckout = async () => {
-    if (enrichedItems.length === 0 || checkingOut) return;
-    setCheckingOut(true);
-
-    let customerEmail: string | undefined;
-    let customerName: string | undefined;
-    let accessToken: string | undefined;
-
-    try {
-      const stored = localStorage.getItem("gcollection_user");
-      if (stored) {
-        const parsed = JSON.parse(stored) as { name?: string; email?: string };
-        customerEmail = parsed.email || undefined;
-        customerName = parsed.name || undefined;
-      }
-    } catch {
-      // ignore
-    }
-
-    if (supabase) {
-      const { data: sessionData } = await supabase.auth.getSession();
-      accessToken = sessionData.session?.access_token;
-      const user = sessionData.session?.user;
-      if (user?.email) customerEmail = user.email;
-      if (user?.user_metadata?.full_name) {
-        customerName = user.user_metadata.full_name as string;
-      }
-    }
-
-    try {
-      const res = await fetchWithRetry("/api/orders", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
-        },
-        body: JSON.stringify({
-          items: enrichedItems.map((item) => ({
-            productId: item.product.id,
-            qty: item.qty,
-          })),
-          customerName,
-          customerEmail,
-          destination: "India",
-        }),
-      });
-
-      const data = (await res.json()) as {
-        ok: boolean;
-        orderCode?: string;
-        totalAmount?: number;
-        error?: string;
-      };
-
-      if (!res.ok || !data.ok || !data.orderCode) {
-        notifyToast(data.error || "Checkout failed. Please try again.", "error");
-        setCheckingOut(false);
-        return;
-      }
-
-      trackEvent("purchase", {
-        order_code: data.orderCode,
-        total_amount: data.totalAmount ?? total,
-      });
-      notifyToast(`Order #${data.orderCode} confirmed!`, "success");
-      setPlacedOrderCode(data.orderCode);
-      clearCart();
-      setCheckingOut(false);
-      setCheckedOut(true);
-    } catch {
-      setCheckingOut(false);
-    }
-  };
 
   return (
     <div className="min-h-screen w-full bg-[#FBF8F4] text-[#3B2418] selection:bg-[#8EC5FF] selection:text-[#3B2418]">
@@ -167,41 +99,34 @@ export default function CartPage() {
           </Link>
         </div>
 
-        {checkedOut ? (
-          <div className="rounded-[32px] bg-white border border-[#3B2418]/10 p-10 sm:p-14 text-center shadow-sm">
-            <div className="w-14 h-14 mx-auto mb-4 rounded-full bg-[#8EC5FF]/25 flex items-center justify-center text-[#3B2418]">
-              <CheckCircle2 className="w-7 h-7 text-[#2B7EA8]" />
+        {authChecking ? (
+          <div className="h-64 rounded-[28px] bg-white border border-[#3B2418]/10 animate-pulse" />
+        ) : !isSignedIn ? (
+          <div className="rounded-[28px] sm:rounded-[34px] bg-white border border-[#3B2418]/10 shadow-[0_22px_50px_-15px_rgba(59,36,24,0.10)] p-8 sm:p-14 text-center max-w-xl mx-auto space-y-5">
+            <div className="w-14 h-14 rounded-2xl bg-[#3B2418] text-[#8EC5FF] flex items-center justify-center mx-auto">
+              <ShoppingBag className="w-6 h-6" />
             </div>
-            <h2 className="text-2xl font-black uppercase tracking-tight mb-2">
-              Order Request Received
+            <h2 className="text-2xl sm:text-3xl font-black uppercase tracking-tight">
+              Sign In to Open Your Bag.
             </h2>
-            <p className="text-sm text-[#3B2418]/70 max-w-md mx-auto mb-6">
-              Thank you for crafting with Makers Ark!{" "}
-              {placedOrderCode && (
-                <>
-                  Your order{" "}
-                  <span className="font-black text-[#3B2418]">
-                    #{placedOrderCode}
-                  </span>{" "}
-                  is{" "}
-                </>
-              )}
-              {!placedOrderCode && "Your studio items are "}
-              reserved and ready for confirmation.
+            <p className="text-xs sm:text-sm text-[#6E5649] max-w-md mx-auto leading-relaxed">
+              {enrichedItems.length > 0
+                ? `You have ${enrichedItems.reduce((s, i) => s + i.qty, 0)} item(s) saved in your bag. Sign in to view your cart and complete checkout—your items will stay right where they are.`
+                : "Sign in to view your shopping bag, sync your saved items, and place studio orders."}
             </p>
-            <div className="flex flex-wrap items-center justify-center gap-3">
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
               <Link
-                href="/my-order"
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#3B2418] hover:bg-[#8EC5FF] text-white hover:text-[#3B2418] text-xs font-extrabold uppercase tracking-wider transition-colors"
+                href="/account?next=/cart"
+                className="inline-flex items-center gap-2 px-7 py-3.5 rounded-full bg-[#3B2418] hover:bg-[#8EC5FF] text-white hover:text-[#3B2418] text-xs font-black uppercase tracking-wider transition-colors"
               >
-                <span>Track Order</span>
+                <span>Sign In / Create Account</span>
                 <ArrowUpRight className="w-4 h-4" />
               </Link>
               <Link
                 href="/shop"
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#FBF8F4] hover:bg-[#F2E8DA] text-[#3B2418] border border-[#3B2418]/15 text-xs font-extrabold uppercase tracking-wider transition-colors"
+                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full bg-[#FBF8F4] hover:bg-[#F2E8DA] text-[#3B2418] border border-[#3B2418]/15 text-xs font-extrabold uppercase tracking-wider transition-colors"
               >
-                <span>Back to Shop</span>
+                <span>Continue Shopping</span>
               </Link>
             </div>
           </div>
@@ -306,7 +231,7 @@ export default function CartPage() {
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             {/* Cart Items List */}
-            <div className="lg:col-span-8 space-y-4">
+            <div className="lg:col-span-7 space-y-4">
               {/* Free Shipping Progress */}
               <div className="rounded-[24px] bg-white border border-[#3B2418]/10 p-4 sm:p-5 shadow-2xs">
                 <div className="flex items-center justify-between gap-3 text-xs font-bold mb-2">
@@ -400,48 +325,67 @@ export default function CartPage() {
             </div>
 
             {/* Order Summary */}
-            <div className="lg:col-span-4 rounded-[30px] bg-[#3B2418] text-white p-6 sm:p-7 shadow-[0_18px_40px_rgba(59,36,24,0.18)] lg:sticky lg:top-28">
-              <div className="text-[11px] font-extrabold uppercase tracking-[0.22em] text-[#8EC5FF] mb-4">
-                Order Summary
+            <div className="lg:col-span-5 relative overflow-hidden rounded-[32px] bg-[#3B2418] text-white p-6 sm:p-8 shadow-[0_24px_60px_-18px_rgba(59,36,24,0.4)] border border-white/10 lg:sticky lg:top-28 space-y-5">
+              <div className="flex items-center justify-between border-b border-white/12 pb-4">
+                <div>
+                  <p className="text-[10px] font-extrabold uppercase tracking-[0.24em] text-[#8EC5FF]">
+                    Studio Bag
+                  </p>
+                  <h2 className="text-xl font-black uppercase tracking-tight mt-0.5">
+                    Order Summary
+                  </h2>
+                </div>
+                <span className="px-3 py-1 rounded-full bg-white/10 text-[10px] font-extrabold uppercase tracking-wider text-white/85">
+                  {enrichedItems.reduce((s, i) => s + i.qty, 0)} Items
+                </span>
               </div>
 
-              <div className="space-y-3 text-sm pb-5 border-b border-white/15">
-                <div className="flex items-center justify-between text-white/80">
+              {/* Totals Breakdown */}
+              <div className="rounded-2xl bg-black/20 border border-white/10 p-4 space-y-2.5 text-xs">
+                <div className="flex items-center justify-between text-white/75">
                   <span>Subtotal</span>
-                  <span className="font-bold text-white">₹{subtotal}</span>
+                  <span className="font-bold text-white">
+                    ₹{subtotal.toLocaleString("en-IN")}
+                  </span>
                 </div>
-                <div className="flex items-center justify-between text-white/80">
-                  <span>Shipping</span>
+                <div className="flex items-center justify-between text-white/75">
+                  <span>Studio Shipping</span>
                   <span className="font-bold text-[#8EC5FF]">
                     {shipping === 0 ? "FREE" : `₹${shipping}`}
                   </span>
                 </div>
+                <div className="pt-2.5 border-t border-white/12 flex items-center justify-between">
+                  <span className="text-xs font-extrabold uppercase tracking-wider text-white">
+                    Total
+                  </span>
+                  <span className="text-2xl font-black text-[#8EC5FF]">
+                    ₹{total.toLocaleString("en-IN")}
+                  </span>
+                </div>
               </div>
 
-              <div className="py-5 flex items-center justify-between">
-                <span className="text-sm font-extrabold uppercase tracking-wider">
-                  Total
-                </span>
-                <span className="text-2xl font-black text-[#8EC5FF]">
-                  ₹{total}
-                </span>
+              <div className="space-y-2.5">
+                <Link
+                  href="/checkout"
+                  className="w-full py-3.5 px-6 rounded-full bg-[#8EC5FF] hover:bg-white text-[#3B2418] text-xs font-black uppercase tracking-wider transition-colors inline-flex items-center justify-center gap-2"
+                >
+                  <span>Continue to Checkout</span>
+                  <ArrowUpRight className="w-4 h-4" />
+                </Link>
+
+                <button
+                  type="button"
+                  onClick={() => clearCart()}
+                  className="w-full py-2.5 px-4 rounded-full bg-white/10 hover:bg-white/20 text-white/80 text-[11px] font-bold uppercase tracking-wider transition-colors cursor-pointer"
+                >
+                  Clear Bag
+                </button>
               </div>
 
-              <button
-                type="button"
-                onClick={handleCheckout}
-                className="w-full py-3.5 px-6 rounded-full bg-[#8EC5FF] hover:bg-white text-[#3B2418] text-xs font-black uppercase tracking-wider transition-colors cursor-pointer mb-3"
-              >
-                Place Studio Order
-              </button>
-
-              <button
-                type="button"
-                onClick={() => clearCart()}
-                className="w-full py-2.5 px-4 rounded-full bg-white/10 hover:bg-white/20 text-white/80 text-[11px] font-bold uppercase tracking-wider transition-colors cursor-pointer"
-              >
-                Clear Bag
-              </button>
+              <div className="flex items-center justify-center gap-1.5 text-[10px] text-white/55">
+                <ShieldCheck className="w-3.5 h-3.5 text-[#8EC5FF]" />
+                <span>Next step: Delivery address &amp; order confirmation</span>
+              </div>
             </div>
           </div>
         )}

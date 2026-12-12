@@ -207,7 +207,7 @@ export default function Footer() {
 
         {/* Oversized Editorial Watermark */}
         <div className="py-6 sm:py-8 overflow-hidden select-none pointer-events-none text-center">
-          <div className="text-[13vw] sm:text-[10vw] lg:text-[7.5rem] font-black uppercase tracking-[0.08em] leading-none text-white/[0.045] whitespace-nowrap">
+          <div className="text-[10.8vw] sm:text-[10vw] lg:text-[7.5rem] font-black uppercase tracking-[0.05em] sm:tracking-[0.08em] leading-none text-white/[0.045] whitespace-nowrap">
             MAKERS ARK
           </div>
         </div>

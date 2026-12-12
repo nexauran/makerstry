@@ -31,7 +31,7 @@ export default function AdminOrdersPage() {
   }, []);
 
   useEffect(() => {
-    void loadOrders();
+    void Promise.resolve().then(() => loadOrders());
   }, [loadOrders]);
 
   const updateOrderStatus = async (orderId: string, status: string) => {
@@ -65,6 +65,11 @@ export default function AdminOrdersPage() {
                     <span className="text-sm font-black uppercase tracking-tight text-[#3B2418]">
                       {order.order_code}
                     </span>
+                    {order.payment_method && (
+                      <span className="ml-2 px-2 py-0.5 rounded-full bg-[#8EC5FF]/25 text-[#2C5F8D] text-[10px] font-black uppercase tracking-wider">
+                        {order.payment_method}
+                      </span>
+                    )}
                     <span className="text-xs text-[#6E5649] ml-3">
                       {new Date(order.created_at).toLocaleString()}
                     </span>

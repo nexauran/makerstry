@@ -5,6 +5,8 @@ import { POST as emailPost } from "@/app/api/email/route";
 import { POST as revalidatePost } from "@/app/api/revalidate/route";
 import { POST as forgotPasswordPost } from "@/app/api/auth/forgot-password/route";
 import { GET as exportGet } from "@/app/api/account/export/route";
+import { GET as healthGet } from "@/app/api/health/route";
+import { uploadCmsMedia } from "@/components/AdminSectionShell";
 
 describe("Rate Limiting", () => {
   it("allows up to limit and blocks excess requests with Retry-After", () => {
@@ -88,5 +90,51 @@ describe("Auth OTP Input Validation", () => {
     });
     const res = await forgotPasswordPost(req);
     expect(res.status).toBe(400);
+  });
+});
+
+describe("Auth Enforcement, ACID & Brute-Force Protection", () => {
+  it("rejects unauthenticated /api/orders checkout with 401", async () => {
+    const req = new Request("http://localhost:3000/api/orders", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-forwarded-for": "2.2.2.1",
+      },
+      body: JSON.stringify({ items: [{ productId: 1, qty: 1 }] }),
+    });
+    const res = await ordersPost(req);
+    expect(res.status).toBe(401);
+  });
+
+  it("enforces 429 rate limit on repeated checkout spam", async () => {
+    let lastStatus = 200;
+    for (let i = 0; i < 12; i++) {
+      const req = new Request("http://localhost:3000/api/orders", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-forwarded-for": "3.3.3.99",
+        },
+        body: JSON.stringify({ items: [] }),
+      });
+      lastStatus = (await ordersPost(req)).status;
+    }
+    expect(lastStatus).toBe(429);
+  });
+});
+
+describe("CDN Cache-Control & Upload Validation", () => {
+  it("sets Cache-Control no-store on /api/health", async () => {
+    const res = await healthGet();
+    expect(res.headers.get("cache-control")).toContain("no-store");
+  });
+
+  it("rejects SVG/HTML uploads to protect against stored XSS", async () => {
+    const svgFile = new File(["<svg onload=alert(1)/>"], "evil.svg", {
+      type: "image/svg+xml",
+    });
+    const result = await uploadCmsMedia(svgFile, "products");
+    expect(result).toBeNull();
   });
 });

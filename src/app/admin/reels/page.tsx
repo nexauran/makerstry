@@ -26,7 +26,7 @@ export default function AdminReelsPage() {
   }, []);
 
   useEffect(() => {
-    void loadReels();
+    void Promise.resolve().then(() => loadReels());
   }, [loadReels]);
 
   const handleSave = async (e: React.FormEvent) => {

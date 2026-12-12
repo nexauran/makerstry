@@ -17,7 +17,7 @@ export default function AdminBadgesPage() {
   }, []);
 
   useEffect(() => {
-    void loadBadges();
+    void Promise.resolve().then(() => loadBadges());
   }, [loadBadges]);
 
   const handleSave = async (e: React.FormEvent) => {

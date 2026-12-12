@@ -97,7 +97,8 @@ export async function syncCartFromSupabase(): Promise<void> {
       mergedMap.set(r.product_id as number, r.qty as number);
     });
     local.forEach((item) => {
-      if (!mergedMap.has(item.productId)) {
+      const existingQty = mergedMap.get(item.productId) ?? 0;
+      if (item.qty > existingQty) {
         mergedMap.set(item.productId, item.qty);
         void pushCartItemToCloud(item.productId, item.qty);
       }

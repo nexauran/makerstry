@@ -67,6 +67,7 @@ export async function GET(req: Request) {
       headers: {
         "Content-Type": "application/json",
         "Content-Disposition": 'attachment; filename="makersark-my-data.json"',
+        "Cache-Control": "no-store, max-age=0",
       },
     });
   } catch {

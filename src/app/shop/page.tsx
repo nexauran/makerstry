@@ -159,7 +159,11 @@ function ShopContent() {
         initialCategory as (typeof MARKETPLACE_CATEGORIES)[number]
       )
     ) {
-      setActiveCategory(initialCategory);
+      void Promise.resolve().then(() =>
+        setActiveCategory((prev) =>
+          prev === initialCategory ? prev : initialCategory
+        )
+      );
     }
   }, [initialCategory]);
 
