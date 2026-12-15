@@ -1,9 +1,80 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
+import { CreditCard, MessageCircle, Truck } from "lucide-react";
 import { AdminSectionShell, type OrderRow } from "@/components/AdminSectionShell";
 import { supabase } from "@/lib/supabase";
 import { getProducts } from "@/sanity/lib/queries";
+
+function normalizeIndianPhone(raw: string): string {
+  const digits = raw.replace(/\D/g, "");
+  if (digits.length === 10) return `91${digits}`;
+  if (digits.startsWith("0") && digits.length === 11) {
+    return `91${digits.slice(1)}`;
+  }
+  return digits;
+}
+
+function buildWaLink(phone: string, message: string): string {
+  return `https://wa.me/${normalizeIndianPhone(phone)}?text=${encodeURIComponent(message)}`;
+}
+
+function buildConfirmStockMessage(order: OrderRow): string {
+  const name = order.customer_name?.trim() || "Maker";
+  const method =
+    order.payment_method === "upi"
+      ? "UPI"
+      : order.payment_method === "card"
+        ? "Card / NetBanking"
+        : "Cash on Delivery";
+
+  return [
+    `*MAKERSARK STUDIO · KANNUR*`,
+    `Hi *${name}*, we've verified stock for your order *#${order.order_code}*!`,
+    ``,
+    `• *Order Total:* ₹${order.total_amount.toLocaleString("en-IN")}`,
+    `• *Payment Method:* ${method}`,
+    ``,
+    `Please reply *CONFIRM* to confirm this order so we can share your ${order.payment_method === "cod" ? "dispatch details" : "payment details"}.`,
+  ].join("\n");
+}
+
+function buildPaymentMessage(order: OrderRow): string {
+  const name = order.customer_name?.trim() || "Maker";
+  const totalStr = `₹${order.total_amount.toLocaleString("en-IN")}`;
+
+  if (order.payment_method === "cod") {
+    return `Thank you *${name}*! Your MakersArk order *#${order.order_code}* (${totalStr}) is confirmed for *Cash on Delivery*. We are packing your parcel at our Kannur studio.`;
+  }
+
+  if (order.payment_method === "upi") {
+    return [
+      `Thank you for confirming, *${name}*!`,
+      `• *Order ID:* #${order.order_code}`,
+      `• *Amount Payable:* ${totalStr}`,
+      ``,
+      `Please complete your UPI payment using our GPay QR / UPI ID and share a screenshot here so we can dispatch your parcel from Kannur!`,
+    ].join("\n");
+  }
+
+  return [
+    `Thank you for confirming, *${name}*!`,
+    `• *Order ID:* #${order.order_code}`,
+    `• *Amount Payable:* ${totalStr}`,
+    ``,
+    `Here is your secure Card / NetBanking payment link: [Paste Link]`,
+  ].join("\n");
+}
+
+function buildDispatchMessage(order: OrderRow): string {
+  const name = order.customer_name?.trim() || "Maker";
+  return [
+    `*MAKERSARK STUDIO · DISPATCHED* ✨`,
+    `Hi *${name}*, your order *#${order.order_code}* has been packed with care and dispatched from Kannur!`,
+    ``,
+    `Track your order anytime at makersark.in/my-order`,
+  ].join("\n");
+}
 
 export default function AdminOrdersPage() {
   const [orders, setOrders] = useState<OrderRow[]>([]);
@@ -45,7 +116,7 @@ export default function AdminOrdersPage() {
   return (
     <AdminSectionShell
       title="Orders Management."
-      subtitle="Review customer orders, inspect shipping details, and update fulfillment status."
+      subtitle="Review customer orders, send pre-loaded WhatsApp replies, and update fulfillment status."
       onRefresh={() => void loadOrders()}
     >
       {() => (
@@ -127,6 +198,47 @@ export default function AdminOrdersPage() {
                     )}
                   </div>
                 </div>
+
+                {order.customer_phone && (
+                  <div className="pt-3 border-t border-[#3B2418]/10 flex flex-wrap items-center gap-2">
+                    <a
+                      href={buildWaLink(
+                        order.customer_phone,
+                        buildConfirmStockMessage(order)
+                      )}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-[10px] font-extrabold uppercase tracking-wider transition-colors"
+                    >
+                      <MessageCircle className="w-3.5 h-3.5" />
+                      <span>WhatsApp: Confirm Stock</span>
+                    </a>
+                    <a
+                      href={buildWaLink(
+                        order.customer_phone,
+                        buildPaymentMessage(order)
+                      )}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#FBF8F4] hover:bg-[#F2E8DA] border border-[#3B2418]/15 text-[#3B2418] text-[10px] font-extrabold uppercase tracking-wider transition-colors"
+                    >
+                      <CreditCard className="w-3.5 h-3.5 text-[#2C5F8D]" />
+                      <span>WhatsApp: Send Payment Info</span>
+                    </a>
+                    <a
+                      href={buildWaLink(
+                        order.customer_phone,
+                        buildDispatchMessage(order)
+                      )}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#FBF8F4] hover:bg-[#F2E8DA] border border-[#3B2418]/15 text-[#3B2418] text-[10px] font-extrabold uppercase tracking-wider transition-colors"
+                    >
+                      <Truck className="w-3.5 h-3.5 text-[#2C5F8D]" />
+                      <span>WhatsApp: Dispatched</span>
+                    </a>
+                  </div>
+                )}
               </div>
             ))
           )}
