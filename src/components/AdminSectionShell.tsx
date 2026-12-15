@@ -291,7 +291,7 @@ export function AdminSectionShell({
   }, []);
 
   return (
-    <div className="min-h-screen w-full bg-[#FBF8F4] text-[#3B2418] flex flex-col selection:bg-[#8EC5FF] selection:text-[#3B2418]">
+    <div className="min-h-screen w-full overflow-x-hidden bg-[#FBF8F4] text-[#3B2418] flex flex-col selection:bg-[#8EC5FF] selection:text-[#3B2418]">
       <Navbar />
 
       <main id="main-content" className="flex-1 w-full pt-24 sm:pt-28 pb-24 px-4 sm:px-6 md:px-10">

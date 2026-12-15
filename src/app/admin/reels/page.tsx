@@ -136,26 +136,26 @@ export default function AdminReelsPage() {
     >
       {() => (
         <>
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {reels.map((reel) => (
               <div
                 key={reel.id}
-                className="rounded-[24px] bg-white border border-[#3B2418]/10 p-4 flex flex-col gap-3"
+                className="min-w-0 rounded-[24px] bg-white border border-[#3B2418]/10 p-4 flex flex-col gap-3"
               >
-                <div className="flex items-start gap-3">
+                <div className="flex items-start gap-3 min-w-0">
                   <img
                     src={reel.image}
                     alt={reel.title}
                     className="w-16 h-16 rounded-xl object-cover bg-[#FBF8F4] shrink-0"
                   />
                   <div className="min-w-0 flex-1">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-[#2C5F8D]">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-[#2C5F8D] block truncate">
                       {reel.tag} · {reel.duration}
                     </span>
-                    <h3 className="text-sm font-black text-[#3B2418] truncate">
+                    <h3 className="text-sm font-black text-[#3B2418] line-clamp-2 break-words">
                       {reel.title}
                     </h3>
-                    <p className="text-xs text-[#6E5649]">{reel.handle}</p>
+                    <p className="text-xs text-[#6E5649] truncate">{reel.handle}</p>
                   </div>
                 </div>
                 <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#3B2418]/10">
