@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import ProductDetailActions from "@/components/ProductDetailActions";
+import ProductReviewsSection from "@/components/ProductReviewsSection";
 import RelatedStudioPicksGrid from "@/components/RelatedStudioPicksGrid";
 import { FEATURED_PRODUCTS } from "@/lib/catalog";
 import { getProductBySlugFromSanity, getProducts } from "@/sanity/lib/queries";
@@ -167,6 +168,9 @@ export default async function ProductSlugPage({
             <ProductDetailActions productId={product.id} price={product.price} />
           </div>
         </div>
+
+        {/* Verified Buyer Reviews & Craft Photos */}
+        <ProductReviewsSection productId={product.id} productTitle={product.title} />
 
         {/* Related Products */}
         <section className="mt-16 pt-12 border-t border-[#3B2418]/10">

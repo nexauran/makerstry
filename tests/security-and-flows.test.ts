@@ -12,6 +12,8 @@ import { sendCustomerTelegramUpdate, sendTelegramOrderAlert } from "@/lib/telegr
 import { POST as telegramWebhookPost } from "@/app/api/telegram/webhook/route";
 import { GET as dailyDigestGet } from "@/app/api/cron/daily-digest/route";
 import { POST as adminNotifyPost } from "@/app/api/admin/orders/notify/route";
+import { GET as reviewsGet, POST as reviewsPost } from "@/app/api/reviews/route";
+import { POST as reviewsUploadPost } from "@/app/api/reviews/upload/route";
 
 describe("Rate Limiting", () => {
   it("allows up to limit and blocks excess requests with Retry-After", () => {
@@ -311,5 +313,31 @@ describe("WhatsApp Templates & Telegram Order Alerts", () => {
     else delete process.env.TELEGRAM_BOT_TOKEN;
     if (prevChat !== undefined) process.env.TELEGRAM_CHAT_ID = prevChat;
     else delete process.env.TELEGRAM_CHAT_ID;
+  });
+});
+
+describe("Verified Buyer Reviews & Craft Photos", () => {
+  it("rejects invalid productId on GET /api/reviews with 400", async () => {
+    const req = new Request("http://localhost/api/reviews?productId=abc");
+    const res = await reviewsGet(req);
+    expect(res.status).toBe(400);
+  });
+
+  it("rejects unauthenticated POST /api/reviews with 401", async () => {
+    const req = new Request("http://localhost/api/reviews", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ productId: 1, rating: 5, comment: "Amazing!" }),
+    });
+    const res = await reviewsPost(req);
+    expect(res.status).toBe(401);
+  });
+
+  it("rejects unauthenticated POST /api/reviews/upload with 401", async () => {
+    const req = new Request("http://localhost/api/reviews/upload", {
+      method: "POST",
+    });
+    const res = await reviewsUploadPost(req);
+    expect(res.status).toBe(401);
   });
 });
