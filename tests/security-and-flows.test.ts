@@ -9,6 +9,8 @@ import { GET as healthGet } from "@/app/api/health/route";
 import { uploadCmsMedia } from "@/components/AdminSectionShell";
 import { buildOrderReceivedMessage, buildWaLink } from "@/lib/whatsapp-templates";
 import { sendTelegramOrderAlert } from "@/lib/telegram";
+import { POST as telegramWebhookPost } from "@/app/api/telegram/webhook/route";
+import { GET as dailyDigestGet } from "@/app/api/cron/daily-digest/route";
 
 describe("Rate Limiting", () => {
   it("allows up to limit and blocks excess requests with Retry-After", () => {
@@ -200,7 +202,7 @@ describe("WhatsApp Templates & Telegram Order Alerts", () => {
     expect(url).toBe("https://api.telegram.org/bottest-bot-token/sendMessage");
     const parsedBody = JSON.parse(String(init.body));
     expect(parsedBody.text).toContain("Aarav &lt;Test&gt;");
-    expect(parsedBody.reply_markup.inline_keyboard).toHaveLength(3);
+    expect(parsedBody.reply_markup.inline_keyboard).toHaveLength(5);
     expect(parsedBody.reply_markup.inline_keyboard[0][0].url).toContain("https://wa.me/919876543210?text=");
 
     fetchSpy.mockRestore();
@@ -208,5 +210,59 @@ describe("WhatsApp Templates & Telegram Order Alerts", () => {
     else delete process.env.TELEGRAM_BOT_TOKEN;
     if (prevChat !== undefined) process.env.TELEGRAM_CHAT_ID = prevChat;
     else delete process.env.TELEGRAM_CHAT_ID;
+  });
+
+  it("rejects Telegram webhook with invalid secret token", async () => {
+    const prevSecret = process.env.TELEGRAM_WEBHOOK_SECRET;
+    process.env.TELEGRAM_WEBHOOK_SECRET = "super-secret";
+
+    const req = new Request("http://localhost/api/telegram/webhook", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-telegram-bot-api-secret-token": "wrong-secret",
+      },
+      body: JSON.stringify({ message: { chat: { id: 123 }, text: "/today" } }),
+    });
+    const res = await telegramWebhookPost(req);
+    expect(res.status).toBe(401);
+
+    if (prevSecret !== undefined) process.env.TELEGRAM_WEBHOOK_SECRET = prevSecret;
+    else delete process.env.TELEGRAM_WEBHOOK_SECRET;
+  });
+
+  it("ignores Telegram webhook messages from non-owner chat IDs", async () => {
+    const prevSecret = process.env.TELEGRAM_WEBHOOK_SECRET;
+    const prevChat = process.env.TELEGRAM_CHAT_ID;
+    delete process.env.TELEGRAM_WEBHOOK_SECRET;
+    process.env.TELEGRAM_CHAT_ID = "6750988449";
+
+    const req = new Request("http://localhost/api/telegram/webhook", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message: { chat: { id: 9999999 }, text: "/pending" } }),
+    });
+    const res = await telegramWebhookPost(req);
+    const data = await res.json();
+    expect(res.status).toBe(200);
+    expect(data).toEqual({ ok: true, ignored: true });
+
+    if (prevSecret !== undefined) process.env.TELEGRAM_WEBHOOK_SECRET = prevSecret;
+    if (prevChat !== undefined) process.env.TELEGRAM_CHAT_ID = prevChat;
+    else delete process.env.TELEGRAM_CHAT_ID;
+  });
+
+  it("rejects daily digest cron requests without valid CRON_SECRET", async () => {
+    const prevCron = process.env.CRON_SECRET;
+    process.env.CRON_SECRET = "cron-secret-123";
+
+    const req = new Request("http://localhost/api/cron/daily-digest", {
+      headers: { authorization: "Bearer wrong" },
+    });
+    const res = await dailyDigestGet(req);
+    expect(res.status).toBe(401);
+
+    if (prevCron !== undefined) process.env.CRON_SECRET = prevCron;
+    else delete process.env.CRON_SECRET;
   });
 });

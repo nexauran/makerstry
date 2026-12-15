@@ -9,6 +9,13 @@ import {
   buildNewsletterEmail,
   buildWelcomeEmail,
 } from "@/lib/email-templates";
+import {
+  sendTelegramContactAlert,
+  sendTelegramCreatorAlert,
+  sendTelegramErrorAlert,
+  sendTelegramNewsletterAlert,
+  sendTelegramSignupAlert,
+} from "@/lib/telegram";
 
 const EmailSchema = z.discriminatedUnion("type", [
   z.object({
@@ -114,11 +121,16 @@ export async function POST(req: Request) {
       });
       if (error) {
         console.error("Resend welcome error:", error.message);
+        void sendTelegramErrorAlert({
+          source: "/api/email (welcome)",
+          message: error.message,
+        });
         return NextResponse.json(
           { ok: false, error: "Unable to send email right now." },
           { status: 502 }
         );
       }
+      await sendTelegramSignupAlert({ name: body.name, email: targetEmail });
     } else if (body.type === "newsletter") {
       const { error } = await resend.emails.send({
         from: EMAIL_SENDERS.newsletter,
@@ -129,11 +141,16 @@ export async function POST(req: Request) {
       });
       if (error) {
         console.error("Resend newsletter error:", error.message);
+        void sendTelegramErrorAlert({
+          source: "/api/email (newsletter)",
+          message: error.message,
+        });
         return NextResponse.json(
           { ok: false, error: "Unable to send email right now." },
           { status: 502 }
         );
       }
+      await sendTelegramNewsletterAlert({ email: targetEmail });
     } else if (body.type === "contact") {
       const { error } = await resend.emails.send({
         from: EMAIL_SENDERS.contact,
@@ -151,11 +168,22 @@ export async function POST(req: Request) {
       });
       if (error) {
         console.error("Resend contact error:", error.message);
+        void sendTelegramErrorAlert({
+          source: "/api/email (contact)",
+          message: error.message,
+        });
         return NextResponse.json(
           { ok: false, error: "Unable to send email right now." },
           { status: 502 }
         );
       }
+      await sendTelegramContactAlert({
+        topic: body.topic,
+        name: body.name,
+        email: targetEmail,
+        orderId: body.orderId || undefined,
+        message: body.message,
+      });
     } else if (body.type === "creator") {
       const { error } = await resend.emails.send({
         from: EMAIL_SENDERS.creator,
@@ -173,11 +201,21 @@ export async function POST(req: Request) {
       });
       if (error) {
         console.error("Resend creator error:", error.message);
+        void sendTelegramErrorAlert({
+          source: "/api/email (creator)",
+          message: error.message,
+        });
         return NextResponse.json(
           { ok: false, error: "Unable to send email right now." },
           { status: 502 }
         );
       }
+      await sendTelegramCreatorAlert({
+        specialty: body.specialty,
+        name: body.name,
+        email: targetEmail,
+        handle: body.handle,
+      });
     }
 
     return NextResponse.json({ ok: true });

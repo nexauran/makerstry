@@ -9,7 +9,10 @@ import {
   buildOrderAdminEmail,
   buildOrderCustomerEmail,
 } from "@/lib/email-templates";
-import { sendTelegramOrderAlert } from "@/lib/telegram";
+import {
+  sendTelegramErrorAlert,
+  sendTelegramOrderAlert,
+} from "@/lib/telegram";
 
 function getServerSupabase(accessToken?: string) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
@@ -268,6 +271,8 @@ export async function POST(req: Request) {
         shippingAddress: body.shippingAddress ?? null,
         destination: resolvedDestination.slice(0, 120),
         paymentMethod,
+        status: "order_placed",
+        paymentStatus,
         totalAmount,
         items: resolvedItems.map((i) => ({
           productId: i.productId,
@@ -328,6 +333,10 @@ export async function POST(req: Request) {
     });
   } catch (err) {
     console.error("Order creation error:", err);
+    void sendTelegramErrorAlert({
+      source: "/api/orders",
+      message: err instanceof Error ? err.message : "Unknown checkout error",
+    });
     return NextResponse.json(
       { ok: false, error: "Failed to process checkout." },
       { status: 500 }
