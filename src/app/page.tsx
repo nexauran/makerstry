@@ -758,13 +758,6 @@ export default function Home() {
           {/* 2-Per-Line Mobile / 4-Per-Line Desktop Instagram Reel Preview Grid (Split Save | Watch) */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
             {REEL_PREVIEWS.map((reel) => {
-              const igMatch = reel.instagramUrl?.match(
-                /instagram\.com\/(?:reel|p)\/([^/?#]+)/i
-              );
-              const embedUrl = igMatch?.[1]
-                ? `https://www.instagram.com/reel/${igMatch[1]}/embed/`
-                : null;
-
               return (
                 <div
                   key={reel.id}
@@ -772,20 +765,14 @@ export default function Home() {
                 >
                   {/* Top Video / Reel Preview Area */}
                   <div className="relative flex-1 overflow-hidden bg-[#3B2418]">
-                    {embedUrl ? (
-                      <iframe
-                        src={embedUrl}
-                        title={reel.title}
-                        loading="lazy"
-                        className="absolute -top-[78px] -left-[24%] w-[152%] h-[calc(100%+175px)] border-0 pointer-events-none"
-                        allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share"
-                      />
-                    ) : (
+                    {reel.image ? (
                       <img
                         src={reel.image}
                         alt={reel.title}
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                       />
+                    ) : (
+                      <div className="w-full h-full bg-gradient-to-br from-[#4D3021] via-[#3B2418] to-[#26160E]" />
                     )}
 
                     {/* Clickable overlay navigating to the reel slug page */}

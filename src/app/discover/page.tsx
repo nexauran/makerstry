@@ -9,13 +9,6 @@ import { CURATED_IDEAS, REEL_PREVIEWS } from "@/lib/catalog";
 import { getIdeas, getReels } from "@/sanity/lib/queries";
 import { WISHLIST_EVENT, getSavedIdeas, toggleSavedIdea } from "@/lib/wishlist";
 
-function getInstagramEmbedUrl(url?: string): string | null {
-  if (!url) return null;
-  const match = url.match(/instagram\.com\/(?:reel|p)\/([^/?#]+)/i);
-  if (!match) return null;
-  return `https://www.instagram.com/p/${match[1]}/embed/`;
-}
-
 export default function DiscoverPage() {
   const [ideas, setIdeas] = useState(CURATED_IDEAS);
   const [reels, setReels] = useState(REEL_PREVIEWS);
@@ -394,26 +387,20 @@ export default function DiscoverPage() {
               ) : (
                 <div className="flex sm:grid sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 overflow-x-auto sm:overflow-visible snap-x snap-mandatory -mx-4 px-4 sm:mx-0 sm:px-0 pb-2 sm:pb-0 no-scrollbar">
                   {filteredReels.map((reel) => {
-                    const embedUrl = getInstagramEmbedUrl(reel.instagramUrl);
                     return (
                       <div
                         key={reel.id}
                         className="group relative w-[72vw] max-w-[280px] sm:w-auto sm:max-w-none shrink-0 snap-center rounded-[24px] sm:rounded-[26px] overflow-hidden bg-[#3B2418] shadow-[0_18px_40px_-14px_rgba(0,0,0,0.55)] border border-white/15 aspect-[9/16] flex flex-col justify-end"
                       >
                         <div className="absolute inset-0 overflow-hidden bg-[#3B2418]">
-                          {embedUrl ? (
-                            <iframe
-                              src={embedUrl}
-                              title={reel.title}
-                              loading="lazy"
-                              className="absolute -top-[78px] -left-[24%] w-[152%] h-[calc(100%+175px)] border-0 pointer-events-none"
-                            />
-                          ) : (
+                          {reel.image ? (
                             <img
                               src={reel.image}
                               alt={reel.title}
                               className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                             />
+                          ) : (
+                            <div className="w-full h-full bg-gradient-to-br from-[#4D3021] via-[#3B2418] to-[#26160E]" />
                           )}
                         </div>
 
