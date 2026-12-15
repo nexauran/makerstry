@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { CreditCard, MessageCircle, Truck } from "lucide-react";
+import { ClipboardCheck, CreditCard, MessageCircle, Truck } from "lucide-react";
 import { AdminSectionShell, type OrderRow } from "@/components/AdminSectionShell";
 import { supabase } from "@/lib/supabase";
 import { getProducts } from "@/sanity/lib/queries";
@@ -19,23 +19,72 @@ function buildWaLink(phone: string, message: string): string {
   return `https://wa.me/${normalizeIndianPhone(phone)}?text=${encodeURIComponent(message)}`;
 }
 
-function buildConfirmStockMessage(order: OrderRow): string {
+function formatOrderMethod(paymentMethod?: string | null): string {
+  if (paymentMethod === "upi") return "UPI (GPay / PhonePe / Paytm)";
+  if (paymentMethod === "card") return "Card / NetBanking";
+  return "Cash on Delivery (COD)";
+}
+
+function formatOrderItemsSummary(order: OrderRow): string[] {
+  const items = order.order_items ?? [];
+  if (items.length === 0) return [];
+  return [
+    `*Items:*`,
+    ...items.map(
+      (item) =>
+        `  • ${item.title ?? `Product #${item.product_id}`} × ${item.qty} — ₹${(item.unit_price * item.qty).toLocaleString("en-IN")}`
+    ),
+  ];
+}
+
+function buildOrderReceivedMessage(order: OrderRow): string {
   const name = order.customer_name?.trim() || "Maker";
-  const method =
-    order.payment_method === "upi"
-      ? "UPI"
-      : order.payment_method === "card"
-        ? "Card / NetBanking"
-        : "Cash on Delivery";
+  const totalStr = `₹${order.total_amount.toLocaleString("en-IN")}`;
+  const method = formatOrderMethod(order.payment_method);
+  const itemsLines = formatOrderItemsSummary(order);
 
   return [
-    `*MAKERSARK STUDIO · KANNUR*`,
-    `Hi *${name}*, we've verified stock for your order *#${order.order_code}*!`,
+    `✦ *MAKERSARK STUDIO · KANNUR*`,
+    `_Order Received_`,
+    `────────────────────`,
+    `Hi *${name}*, thank you for shopping with *MakersArk*!`,
     ``,
-    `• *Order Total:* ₹${order.total_amount.toLocaleString("en-IN")}`,
-    `• *Payment Method:* ${method}`,
+    `We have received your studio order:`,
+    `• *Order ID:* \`#${order.order_code}\``,
+    `• *Order Total:* *${totalStr}*`,
+    `• *Payment:* ${method}`,
+    ...(itemsLines.length > 0 ? [``, ...itemsLines] : []),
     ``,
-    `Please reply *CONFIRM* to confirm this order so we can share your ${order.payment_method === "cod" ? "dispatch details" : "payment details"}.`,
+    `Our Kannur studio team is verifying stock for your items and will message you shortly to confirm.`,
+    `────────────────────`,
+    `_makersark.in · Handmade in Kannur_`,
+  ].join("\n");
+}
+
+function buildConfirmStockMessage(order: OrderRow): string {
+  const name = order.customer_name?.trim() || "Maker";
+  const totalStr = `₹${order.total_amount.toLocaleString("en-IN")}`;
+  const method = formatOrderMethod(order.payment_method);
+  const itemsLines = formatOrderItemsSummary(order);
+  const nextStep =
+    order.payment_method === "cod"
+      ? "share your dispatch details"
+      : "share your payment details";
+
+  return [
+    `✦ *MAKERSARK STUDIO · KANNUR*`,
+    `_Stock Verified & Ready_`,
+    `────────────────────`,
+    `Hi *${name}*, great news — every item in your order is in stock and reserved for you!`,
+    ``,
+    `• *Order ID:* \`#${order.order_code}\``,
+    `• *Order Total:* *${totalStr}*`,
+    `• *Payment:* ${method}`,
+    ...(itemsLines.length > 0 ? [``, ...itemsLines] : []),
+    ``,
+    `Please reply *CONFIRM* to confirm this order so we can ${nextStep}.`,
+    `────────────────────`,
+    `_makersark.in · Handmade in Kannur_`,
   ].join("\n");
 }
 
@@ -44,35 +93,68 @@ function buildPaymentMessage(order: OrderRow): string {
   const totalStr = `₹${order.total_amount.toLocaleString("en-IN")}`;
 
   if (order.payment_method === "cod") {
-    return `Thank you *${name}*! Your MakersArk order *#${order.order_code}* (${totalStr}) is confirmed for *Cash on Delivery*. We are packing your parcel at our Kannur studio.`;
+    return [
+      `✦ *MAKERSARK STUDIO · KANNUR*`,
+      `_Order Confirmed · Cash on Delivery_`,
+      `────────────────────`,
+      `Thank you for confirming, *${name}*!`,
+      ``,
+      `• *Order ID:* \`#${order.order_code}\``,
+      `• *Payable on Delivery:* *${totalStr}*`,
+      ``,
+      `We are carefully packing your parcel at our Kannur studio and will share tracking details once dispatched.`,
+      `────────────────────`,
+      `_makersark.in · Handmade in Kannur_`,
+    ].join("\n");
   }
 
   if (order.payment_method === "upi") {
     return [
+      `✦ *MAKERSARK STUDIO · KANNUR*`,
+      `_UPI Payment Details_`,
+      `────────────────────`,
       `Thank you for confirming, *${name}*!`,
-      `• *Order ID:* #${order.order_code}`,
-      `• *Amount Payable:* ${totalStr}`,
       ``,
-      `Please complete your UPI payment using our GPay QR / UPI ID and share a screenshot here so we can dispatch your parcel from Kannur!`,
+      `• *Order ID:* \`#${order.order_code}\``,
+      `• *Amount Payable:* *${totalStr}*`,
+      ``,
+      `Please complete your UPI payment using our *GPay QR / UPI ID* and share a payment screenshot here. Once verified, we will pack and dispatch your parcel from Kannur!`,
+      `────────────────────`,
+      `_makersark.in · Handmade in Kannur_`,
     ].join("\n");
   }
 
   return [
+    `✦ *MAKERSARK STUDIO · KANNUR*`,
+    `_Secure Payment Link_`,
+    `────────────────────`,
     `Thank you for confirming, *${name}*!`,
-    `• *Order ID:* #${order.order_code}`,
-    `• *Amount Payable:* ${totalStr}`,
     ``,
-    `Here is your secure Card / NetBanking payment link: [Paste Link]`,
+    `• *Order ID:* \`#${order.order_code}\``,
+    `• *Amount Payable:* *${totalStr}*`,
+    ``,
+    `Please complete your Card / NetBanking payment using this link:`,
+    `[Paste Link]`,
+    ``,
+    `Let us know once completed so we can dispatch your parcel from Kannur!`,
+    `────────────────────`,
+    `_makersark.in · Handmade in Kannur_`,
   ].join("\n");
 }
 
 function buildDispatchMessage(order: OrderRow): string {
   const name = order.customer_name?.trim() || "Maker";
   return [
-    `*MAKERSARK STUDIO · DISPATCHED* ✨`,
-    `Hi *${name}*, your order *#${order.order_code}* has been packed with care and dispatched from Kannur!`,
+    `✦ *MAKERSARK STUDIO · DISPATCHED*`,
+    `_On Its Way from Kannur_`,
+    `────────────────────`,
+    `Hi *${name}*, your order \`#${order.order_code}\` has been packed with care and dispatched from our Kannur studio!`,
     ``,
-    `Track your order anytime at makersark.in/my-order`,
+    `• *Track Order:* https://makersark.in/my-order`,
+    ``,
+    `Thank you for creating with MakersArk ✨`,
+    `────────────────────`,
+    `_makersark.in · Handmade in Kannur_`,
   ].join("\n");
 }
 
@@ -201,6 +283,18 @@ export default function AdminOrdersPage() {
 
                 {order.customer_phone && (
                   <div className="pt-3 border-t border-[#3B2418]/10 flex flex-wrap items-center gap-2">
+                    <a
+                      href={buildWaLink(
+                        order.customer_phone,
+                        buildOrderReceivedMessage(order)
+                      )}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#FBF8F4] hover:bg-[#F2E8DA] border border-[#3B2418]/15 text-[#3B2418] text-[10px] font-extrabold uppercase tracking-wider transition-colors"
+                    >
+                      <ClipboardCheck className="w-3.5 h-3.5 text-[#2C5F8D]" />
+                      <span>WhatsApp: Order Received</span>
+                    </a>
                     <a
                       href={buildWaLink(
                         order.customer_phone,
