@@ -9,6 +9,7 @@ import {
   buildOrderAdminEmail,
   buildOrderCustomerEmail,
 } from "@/lib/email-templates";
+import { sendTelegramOrderAlert } from "@/lib/telegram";
 
 function getServerSupabase(accessToken?: string) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
@@ -258,13 +259,32 @@ export async function POST(req: Request) {
       });
     }
 
+    const notifications: Promise<unknown>[] = [
+      sendTelegramOrderAlert({
+        orderCode,
+        customerName,
+        customerEmail,
+        customerPhone: body.customerPhone ?? null,
+        shippingAddress: body.shippingAddress ?? null,
+        destination: resolvedDestination.slice(0, 120),
+        paymentMethod,
+        totalAmount,
+        items: resolvedItems.map((i) => ({
+          productId: i.productId,
+          title: i.title,
+          qty: i.qty,
+          unitPrice: i.unitPrice,
+        })),
+      }),
+    ];
+
     if (resend) {
       const emailItems = resolvedItems.map((i) => ({
         title: i.title,
         qty: i.qty,
         price: i.unitPrice,
       }));
-      const sends = [
+      notifications.push(
         resend.emails.send({
           from: EMAIL_SENDERS.order,
           to: [STUDIO_INBOX],
@@ -278,11 +298,11 @@ export async function POST(req: Request) {
             items: emailItems,
           }),
           text: `New order #${orderCode} · ₹${totalAmount}`,
-        }),
-      ];
+        })
+      );
 
       if (customerEmail) {
-        sends.push(
+        notifications.push(
           resend.emails.send({
             from: EMAIL_SENDERS.order,
             to: [customerEmail],
@@ -297,9 +317,9 @@ export async function POST(req: Request) {
           })
         );
       }
-
-      await Promise.allSettled(sends);
     }
+
+    await Promise.allSettled(notifications);
 
     return NextResponse.json({
       ok: true,

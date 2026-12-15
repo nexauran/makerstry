@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { checkRateLimit } from "@/lib/rateLimit";
 import { POST as ordersPost } from "@/app/api/orders/route";
 import { POST as emailPost } from "@/app/api/email/route";
@@ -7,6 +7,8 @@ import { POST as forgotPasswordPost } from "@/app/api/auth/forgot-password/route
 import { GET as exportGet } from "@/app/api/account/export/route";
 import { GET as healthGet } from "@/app/api/health/route";
 import { uploadCmsMedia } from "@/components/AdminSectionShell";
+import { buildOrderReceivedMessage, buildWaLink } from "@/lib/whatsapp-templates";
+import { sendTelegramOrderAlert } from "@/lib/telegram";
 
 describe("Rate Limiting", () => {
   it("allows up to limit and blocks excess requests with Retry-After", () => {
@@ -136,5 +138,75 @@ describe("CDN Cache-Control & Upload Validation", () => {
     });
     const result = await uploadCmsMedia(svgFile, "products");
     expect(result).toBeNull();
+  });
+});
+
+describe("WhatsApp Templates & Telegram Order Alerts", () => {
+  it("builds a valid wa.me link and Order Received template", () => {
+    const msg = buildOrderReceivedMessage({
+      order_code: "MA-1001",
+      customer_name: "Aria",
+      total_amount: 649,
+      payment_method: "upi",
+      order_items: [{ product_id: 1, qty: 1, unit_price: 649, title: "Clay Mug" }],
+    });
+    expect(msg).toContain("MAKERSARK STUDIO · KANNUR");
+    expect(msg).toContain("#MA-1001");
+    expect(msg).toContain("Clay Mug × 1");
+
+    const link = buildWaLink("9495217987", msg);
+    expect(link.startsWith("https://wa.me/919495217987?text=")).toBe(true);
+  });
+
+  it("skips Telegram alert cleanly when credentials are not configured", async () => {
+    const prevToken = process.env.TELEGRAM_BOT_TOKEN;
+    const prevChat = process.env.TELEGRAM_CHAT_ID;
+    delete process.env.TELEGRAM_BOT_TOKEN;
+    delete process.env.TELEGRAM_CHAT_ID;
+
+    const result = await sendTelegramOrderAlert({
+      orderCode: "MA-1002",
+      totalAmount: 500,
+      items: [],
+    });
+    expect(result).toEqual({ ok: false, skipped: true });
+
+    if (prevToken !== undefined) process.env.TELEGRAM_BOT_TOKEN = prevToken;
+    if (prevChat !== undefined) process.env.TELEGRAM_CHAT_ID = prevChat;
+  });
+
+  it("sends Telegram alert with inline WhatsApp action buttons when configured", async () => {
+    const prevToken = process.env.TELEGRAM_BOT_TOKEN;
+    const prevChat = process.env.TELEGRAM_CHAT_ID;
+    process.env.TELEGRAM_BOT_TOKEN = "test-bot-token";
+    process.env.TELEGRAM_CHAT_ID = "123456";
+
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(new Response(JSON.stringify({ ok: true }), { status: 200 }));
+
+    const result = await sendTelegramOrderAlert({
+      orderCode: "MA-1003",
+      customerName: "Aarav <Test>",
+      customerPhone: "9876543210",
+      paymentMethod: "upi",
+      totalAmount: 1200,
+      items: [{ productId: 2, title: "Brass & Clay Lamp", qty: 2, unitPrice: 600 }],
+    });
+
+    expect(result).toEqual({ ok: true });
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    const [url, init] = fetchSpy.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe("https://api.telegram.org/bottest-bot-token/sendMessage");
+    const parsedBody = JSON.parse(String(init.body));
+    expect(parsedBody.text).toContain("Aarav &lt;Test&gt;");
+    expect(parsedBody.reply_markup.inline_keyboard).toHaveLength(3);
+    expect(parsedBody.reply_markup.inline_keyboard[0][0].url).toContain("https://wa.me/919876543210?text=");
+
+    fetchSpy.mockRestore();
+    if (prevToken !== undefined) process.env.TELEGRAM_BOT_TOKEN = prevToken;
+    else delete process.env.TELEGRAM_BOT_TOKEN;
+    if (prevChat !== undefined) process.env.TELEGRAM_CHAT_ID = prevChat;
+    else delete process.env.TELEGRAM_CHAT_ID;
   });
 });
