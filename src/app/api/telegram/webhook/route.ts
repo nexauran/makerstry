@@ -49,7 +49,7 @@ function getServiceSupabase() {
 
 function isValidSecretToken(req: Request): boolean {
   const expected = process.env.TELEGRAM_WEBHOOK_SECRET?.trim();
-  if (!expected) return true;
+  if (!expected) return false;
   const provided = req.headers.get("x-telegram-bot-api-secret-token") ?? "";
   if (!provided) return false;
   const expectedBuf = Buffer.from(expected, "utf8");

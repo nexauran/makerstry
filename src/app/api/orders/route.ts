@@ -121,11 +121,16 @@ export async function POST(req: Request) {
       (body.customerName ?? "").trim() ||
       null;
 
-    if (idempotencyKey) {
+    const scopedIdempotencyKey = idempotencyKey
+      ? `${userId}:${idempotencyKey}`
+      : undefined;
+
+    if (idempotencyKey && scopedIdempotencyKey) {
       if (db) {
         const { data: existingOrder } = await db
           .from("orders")
           .select("order_code, total_amount")
+          .eq("user_id", userId)
           .eq("idempotency_key", idempotencyKey)
           .maybeSingle();
         if (existingOrder) {
@@ -137,7 +142,7 @@ export async function POST(req: Request) {
           });
         }
       }
-      const cached = processedIdempotencyKeys.get(idempotencyKey);
+      const cached = processedIdempotencyKeys.get(scopedIdempotencyKey);
       if (cached && cached.expiresAt > Date.now()) {
         return NextResponse.json({
           ok: true,
@@ -271,8 +276,8 @@ export async function POST(req: Request) {
       }
     }
 
-    if (idempotencyKey) {
-      processedIdempotencyKeys.set(idempotencyKey, {
+    if (scopedIdempotencyKey) {
+      processedIdempotencyKeys.set(scopedIdempotencyKey, {
         orderCode,
         totalAmount,
         expiresAt: Date.now() + 10 * 60 * 1000,

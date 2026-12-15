@@ -887,6 +887,93 @@ export default function Home() {
         </div>
       </section>
 
+      {/* GEO-Friendly Studio FAQ */}
+      <section className="w-full py-16 px-4 sm:px-6 md:px-10 bg-[#FBF8F4] text-[#3B2418]">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              "@context": "https://schema.org",
+              "@type": "FAQPage",
+              mainEntity: [
+                {
+                  "@type": "Question",
+                  name: "Where does MakersArk ship from and what are the delivery charges?",
+                  acceptedAnswer: {
+                    "@type": "Answer",
+                    text: "MakersArk packs and dispatches all orders from our studio in Kannur, Kerala across India. Shipping is free on orders ₹999 and above, with a flat ₹79 fee below ₹999.",
+                  },
+                },
+                {
+                  "@type": "Question",
+                  name: "What payment methods does MakersArk accept?",
+                  acceptedAnswer: {
+                    "@type": "Answer",
+                    text: "We support Cash on Delivery (COD), UPI (GPay, PhonePe, Paytm), and Card or NetBanking payment links confirmed after studio stock verification.",
+                  },
+                },
+                {
+                  "@type": "Question",
+                  name: "How do I track my MakersArk order?",
+                  acceptedAnswer: {
+                    "@type": "Answer",
+                    text: "You receive instant email confirmations plus optional live WhatsApp and Telegram updates, and can track every order anytime on the My Orders page.",
+                  },
+                },
+                {
+                  "@type": "Question",
+                  name: "Do MakersArk craft kits include tutorials?",
+                  acceptedAnswer: {
+                    "@type": "Answer",
+                    text: "Yes, our Discover section pairs studio reels and step-by-step project guides with the exact supplies needed so beginners can start creating right away.",
+                  },
+                },
+              ],
+            }),
+          }}
+        />
+        <div className="max-w-5xl mx-auto">
+          <div className="mb-8">
+            <p className="text-[10px] font-bold tracking-[0.24em] uppercase text-[#2B7EA8] mb-1">
+              Studio Answers
+            </p>
+            <h2 className="text-2xl sm:text-3xl font-black uppercase tracking-tight">
+              Frequently Asked Questions.
+            </h2>
+          </div>
+          <div className="grid sm:grid-cols-2 gap-4">
+            {[
+              {
+                q: "Where does MakersArk ship from and what are the delivery charges?",
+                a: "MakersArk packs and dispatches all orders from our studio in Kannur, Kerala across India. Shipping is free on orders ₹999 and above, with a flat ₹79 fee below ₹999.",
+              },
+              {
+                q: "What payment methods does MakersArk accept?",
+                a: "We support Cash on Delivery (COD), UPI (GPay, PhonePe, Paytm), and Card or NetBanking payment links confirmed after studio stock verification.",
+              },
+              {
+                q: "How do I track my MakersArk order?",
+                a: "You receive instant email confirmations plus optional live WhatsApp and Telegram updates, and can track every order anytime on the My Orders page.",
+              },
+              {
+                q: "Do MakersArk craft kits include tutorials?",
+                a: "Yes, our Discover section pairs studio reels and step-by-step project guides with the exact supplies needed so beginners can start creating right away.",
+              },
+            ].map((item) => (
+              <div
+                key={item.q}
+                className="rounded-2xl bg-white border border-[#3B2418]/10 p-5 sm:p-6 shadow-sm"
+              >
+                <h3 className="text-sm font-black text-[#3B2418] mb-1.5">
+                  {item.q}
+                </h3>
+                <p className="text-xs text-[#6E5649] leading-relaxed">{item.a}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* Closing Footer */}
       <Footer />
     </div>

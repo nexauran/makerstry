@@ -1,4 +1,5 @@
 import React from "react";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import Navbar from "@/components/Navbar";
@@ -18,6 +19,46 @@ import {
 } from "lucide-react";
 
 export const revalidate = 60;
+
+const SITE_URL =
+  process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/+$/, "") || "https://makersark.in";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const product = await getProductBySlugFromSanity(slug);
+  if (!product) {
+    return {
+      title: "Product Not Found",
+      description: "Explore handcrafted art supplies and DIY kits at MakersArk.",
+    };
+  }
+  const title = `${product.title} | Buy Craft Supplies`;
+  const description = (product.description || `Handcrafted ${product.title} from MakersArk Kannur studio. Ships across India.`).slice(0, 155);
+  return {
+    title,
+    description,
+    alternates: {
+      canonical: `/shop/${product.slug}`,
+    },
+    openGraph: {
+      type: "website",
+      url: `${SITE_URL}/shop/${product.slug}`,
+      title,
+      description,
+      images: product.image ? [{ url: product.image, alt: product.title }] : undefined,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: product.image ? [product.image] : undefined,
+    },
+  };
+}
 
 export function generateStaticParams() {
   return FEATURED_PRODUCTS.map((product) => ({
@@ -44,8 +85,47 @@ export default async function ProductSlugPage({
     (p) => p.slug !== product.slug
   ).slice(0, 4);
 
+  const productJsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Product",
+        name: product.title,
+        description: product.description,
+        image: product.image.startsWith("http")
+          ? product.image
+          : `${SITE_URL}${product.image}`,
+        brand: { "@type": "Brand", name: "MakersArk" },
+        offers: {
+          "@type": "Offer",
+          priceCurrency: "INR",
+          price: product.price,
+          availability: "https://schema.org/InStock",
+          url: `${SITE_URL}/shop/${product.slug}`,
+        },
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Home", item: SITE_URL },
+          { "@type": "ListItem", position: 2, name: "Shop", item: `${SITE_URL}/shop` },
+          {
+            "@type": "ListItem",
+            position: 3,
+            name: product.title,
+            item: `${SITE_URL}/shop/${product.slug}`,
+          },
+        ],
+      },
+    ],
+  };
+
   return (
     <div className="min-h-screen w-full bg-[#FBF8F4] text-[#3B2418] flex flex-col selection:bg-[#8EC5FF] selection:text-[#3B2418]">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd) }}
+      />
       <Navbar />
 
       <main className="flex-1 w-full max-w-6xl mx-auto pt-24 sm:pt-28 pb-20 px-4 sm:px-6 md:px-10">

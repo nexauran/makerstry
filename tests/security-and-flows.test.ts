@@ -14,6 +14,8 @@ import { GET as dailyDigestGet } from "@/app/api/cron/daily-digest/route";
 import { POST as adminNotifyPost } from "@/app/api/admin/orders/notify/route";
 import { GET as reviewsGet, POST as reviewsPost } from "@/app/api/reviews/route";
 import { POST as reviewsUploadPost } from "@/app/api/reviews/upload/route";
+import { POST as accountDeletePost } from "@/app/api/account/delete/route";
+import { POST as feedbackPost } from "@/app/api/feedback/route";
 
 describe("Rate Limiting", () => {
   it("allows up to limit and blocks excess requests with Retry-After", () => {
@@ -237,12 +239,15 @@ describe("WhatsApp Templates & Telegram Order Alerts", () => {
   it("ignores Telegram webhook messages from non-owner chat IDs", async () => {
     const prevSecret = process.env.TELEGRAM_WEBHOOK_SECRET;
     const prevChat = process.env.TELEGRAM_CHAT_ID;
-    delete process.env.TELEGRAM_WEBHOOK_SECRET;
+    process.env.TELEGRAM_WEBHOOK_SECRET = "test-webhook-secret";
     process.env.TELEGRAM_CHAT_ID = "6750988449";
 
     const req = new Request("http://localhost/api/telegram/webhook", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        "x-telegram-bot-api-secret-token": "test-webhook-secret",
+      },
       body: JSON.stringify({ message: { chat: { id: 9999999 }, text: "/pending" } }),
     });
     const res = await telegramWebhookPost(req);
@@ -251,8 +256,33 @@ describe("WhatsApp Templates & Telegram Order Alerts", () => {
     expect(data).toEqual({ ok: true, ignored: true });
 
     if (prevSecret !== undefined) process.env.TELEGRAM_WEBHOOK_SECRET = prevSecret;
+    else delete process.env.TELEGRAM_WEBHOOK_SECRET;
     if (prevChat !== undefined) process.env.TELEGRAM_CHAT_ID = prevChat;
     else delete process.env.TELEGRAM_CHAT_ID;
+  });
+
+  it("fails closed on Telegram webhook and daily cron when secrets are unset", async () => {
+    const prevSecret = process.env.TELEGRAM_WEBHOOK_SECRET;
+    const prevCron = process.env.CRON_SECRET;
+    delete process.env.TELEGRAM_WEBHOOK_SECRET;
+    delete process.env.CRON_SECRET;
+
+    const tgRes = await telegramWebhookPost(
+      new Request("http://localhost/api/telegram/webhook", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: { chat: { id: 6750988449 }, text: "/today" } }),
+      })
+    );
+    expect(tgRes.status).toBe(401);
+
+    const cronRes = await dailyDigestGet(
+      new Request("http://localhost/api/cron/daily-digest")
+    );
+    expect(cronRes.status).toBe(401);
+
+    if (prevSecret !== undefined) process.env.TELEGRAM_WEBHOOK_SECRET = prevSecret;
+    if (prevCron !== undefined) process.env.CRON_SECRET = prevCron;
   });
 
   it("rejects daily digest cron requests without valid CRON_SECRET", async () => {
@@ -339,5 +369,25 @@ describe("Verified Buyer Reviews & Craft Photos", () => {
     });
     const res = await reviewsUploadPost(req);
     expect(res.status).toBe(401);
+  });
+});
+
+describe("Account Deletion & Beta Feedback", () => {
+  it("rejects unauthenticated POST /api/account/delete with 401", async () => {
+    const req = new Request("http://localhost/api/account/delete", {
+      method: "POST",
+    });
+    const res = await accountDeletePost(req);
+    expect(res.status).toBe(401);
+  });
+
+  it("rejects invalid short feedback on POST /api/feedback with 400", async () => {
+    const req = new Request("http://localhost/api/feedback", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ category: "bug", message: "hi" }),
+    });
+    const res = await feedbackPost(req);
+    expect(res.status).toBe(400);
   });
 });

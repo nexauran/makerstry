@@ -63,6 +63,13 @@ export default function AccountPage() {
   const [savedProductCount, setSavedProductCount] = useState(0);
   const [savedIdeaCount, setSavedIdeaCount] = useState(0);
   const [cartCount, setCartCount] = useState(0);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deletingAccount, setDeletingAccount] = useState(false);
+  const [feedbackCategory, setFeedbackCategory] = useState<
+    "experience" | "bug" | "idea"
+  >("experience");
+  const [feedbackText, setFeedbackText] = useState("");
+  const [sendingFeedback, setSendingFeedback] = useState(false);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -419,6 +426,65 @@ export default function AccountPage() {
     setPassword("");
   };
 
+  const handleDeleteAccount = async () => {
+    if (!supabase) return;
+    setDeletingAccount(true);
+    try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      const token = sessionData.session?.access_token;
+      if (!token) {
+        notifyToast("Please sign in again to delete your account.", "error");
+        return;
+      }
+      const res = await fetch("/api/account/delete", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) {
+        notifyToast("Could not delete account right now.", "error");
+        return;
+      }
+      notifyToast("Your MakersArk account has been deleted.", "success");
+      setConfirmDelete(false);
+      await handleSignOut();
+    } catch {
+      notifyToast("Network error deleting account.", "error");
+    } finally {
+      setDeletingAccount(false);
+    }
+  };
+
+  const handleSendFeedback = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (feedbackText.trim().length < 5) {
+      notifyToast("Please write at least 5 characters of feedback.", "error");
+      return;
+    }
+    setSendingFeedback(true);
+    try {
+      const res = await fetch("/api/feedback", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          category: feedbackCategory,
+          message: feedbackText.trim(),
+          email: currentUser?.email,
+          page: "/account",
+        }),
+      });
+      if (!res.ok) {
+        notifyToast("Unable to send feedback right now.", "error");
+        return;
+      }
+      setFeedbackText("");
+      notifyToast("Thank you! Your beta feedback reached our Kannur studio.", "success");
+    } catch {
+      notifyToast("Network error sending feedback.", "error");
+    } finally {
+      setSendingFeedback(false);
+    }
+  };
+
   return (
     <div className="min-h-screen w-full bg-[#FBF8F4] text-[#3B2418] flex flex-col selection:bg-[#8EC5FF] selection:text-[#3B2418]">
       <Navbar />
@@ -595,6 +661,96 @@ export default function AccountPage() {
                     <ArrowRight className="w-4 h-4 text-[#2B7EA8] group-hover:translate-x-1 transition-transform shrink-0" />
                   </Link>
                 ))}
+              </div>
+
+              {/* Beta Tester Feedback & Account Privacy Controls */}
+              <div className="grid md:grid-cols-2 gap-4">
+                <form
+                  onSubmit={handleSendFeedback}
+                  className="rounded-[24px] bg-white border border-[#3B2418]/10 p-6 shadow-sm space-y-3"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <h2 className="text-sm font-black uppercase tracking-tight text-[#3B2418]">
+                      Beta Studio Feedback
+                    </h2>
+                    <span className="px-2.5 py-0.5 rounded-full bg-[#8EC5FF]/25 text-[#3B2418] text-[10px] font-extrabold uppercase tracking-wider">
+                      Beta
+                    </span>
+                  </div>
+                  <p className="text-xs text-[#6E5649]">
+                    Spot a bug or have a feature idea? Send it straight to our Kannur team.
+                  </p>
+                  <div className="flex items-center gap-2">
+                    {(["experience", "bug", "idea"] as const).map((cat) => (
+                      <button
+                        key={cat}
+                        type="button"
+                        onClick={() => setFeedbackCategory(cat)}
+                        className={`px-3 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider border transition-colors cursor-pointer ${
+                          feedbackCategory === cat
+                            ? "bg-[#3B2418] text-white border-[#3B2418]"
+                            : "bg-[#FBF8F4] text-[#3B2418] border-[#3B2418]/15"
+                        }`}
+                      >
+                        {cat}
+                      </button>
+                    ))}
+                  </div>
+                  <textarea
+                    rows={2}
+                    minLength={5}
+                    maxLength={1500}
+                    value={feedbackText}
+                    onChange={(e) => setFeedbackText(e.target.value)}
+                    placeholder="Share your feedback..."
+                    className="w-full rounded-xl bg-[#FBF8F4] border border-[#3B2418]/15 px-3.5 py-2 text-xs text-[#3B2418] focus:outline-none focus:border-[#2B7EA8]"
+                  />
+                  <button
+                    type="submit"
+                    disabled={sendingFeedback}
+                    className="px-5 py-2 rounded-full bg-[#3B2418] hover:bg-[#8EC5FF] text-white hover:text-[#3B2418] disabled:opacity-50 text-[11px] font-extrabold uppercase tracking-wider transition-colors cursor-pointer"
+                  >
+                    {sendingFeedback ? "Sending..." : "Send Feedback"}
+                  </button>
+                </form>
+
+                <div className="rounded-[24px] bg-white border border-red-200/80 p-6 shadow-sm flex flex-col justify-between gap-4">
+                  <div>
+                    <h2 className="text-sm font-black uppercase tracking-tight text-red-900">
+                      Privacy &amp; Account Deletion
+                    </h2>
+                    <p className="text-xs text-[#6E5649] mt-1 leading-relaxed">
+                      Permanently remove your profile, saved items, cart, and reviews. Past order totals are anonymized for studio accounting.
+                    </p>
+                  </div>
+                  {!confirmDelete ? (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDelete(true)}
+                      className="self-start px-5 py-2 rounded-full bg-red-50 hover:bg-red-100 border border-red-200 text-red-800 text-[11px] font-extrabold uppercase tracking-wider transition-colors cursor-pointer"
+                    >
+                      Delete My Account
+                    </button>
+                  ) : (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={deletingAccount}
+                        onClick={() => void handleDeleteAccount()}
+                        className="px-5 py-2 rounded-full bg-red-600 hover:bg-red-700 text-white disabled:opacity-50 text-[11px] font-extrabold uppercase tracking-wider transition-colors cursor-pointer"
+                      >
+                        {deletingAccount ? "Deleting..." : "Confirm Permanent Delete"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDelete(false)}
+                        className="px-4 py-2 rounded-full bg-[#FBF8F4] border border-[#3B2418]/15 text-[#3B2418] text-[11px] font-bold uppercase tracking-wider cursor-pointer"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
           </section>
