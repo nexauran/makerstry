@@ -1,3 +1,5 @@
+import fs from "node:fs/promises";
+import path from "node:path";
 import {
   buildConfirmStockMessage,
   buildDispatchMessage,
@@ -280,6 +282,187 @@ export async function sendTelegramCreatorAlert(input: {
     `✉️ <b>Email:</b> ${escapeTelegramHtml(input.email)}`,
   ].join("\n");
   return sendTelegramMessage(text);
+}
+
+export type CustomerOrderStage =
+  | "order_received"
+  | "confirm_stock"
+  | "payment_info"
+  | "dispatched";
+
+export async function sendTelegramPhoto(
+  chatId: string | number,
+  imageBuffer: Buffer,
+  filename: string,
+  caption: string,
+  inlineKeyboard?: TelegramInlineButton[][]
+): Promise<{ ok: boolean; skipped?: boolean; error?: string }> {
+  const config = getTelegramConfig();
+  if (!config) return { ok: false, skipped: true };
+
+  try {
+    const form = new FormData();
+    form.append("chat_id", String(chatId));
+    form.append("photo", new Blob([new Uint8Array(imageBuffer)]), filename);
+    form.append("caption", caption);
+    form.append("parse_mode", "HTML");
+    if (inlineKeyboard) {
+      form.append(
+        "reply_markup",
+        JSON.stringify({ inline_keyboard: inlineKeyboard })
+      );
+    }
+
+    const res = await fetch(
+      `https://api.telegram.org/bot${config.botToken}/sendPhoto`,
+      {
+        method: "POST",
+        body: form,
+        signal: AbortSignal.timeout(8000),
+      }
+    );
+
+    if (!res.ok) {
+      const errText = await res.text().catch(() => "Telegram sendPhoto error");
+      console.error("Telegram sendPhoto failed:", res.status, errText);
+      return { ok: false, error: `HTTP ${res.status}` };
+    }
+    return { ok: true };
+  } catch (err) {
+    console.error("Telegram sendPhoto error:", err);
+    return { ok: false, error: "Network or timeout error" };
+  }
+}
+
+export async function sendCustomerTelegramUpdate(
+  customerChatId: string,
+  input: TelegramOrderAlertInput,
+  stage: CustomerOrderStage
+): Promise<{ ok: boolean; skipped?: boolean; error?: string }> {
+  const name = escapeTelegramHtml(input.customerName?.trim() || "Maker");
+  const code = escapeTelegramHtml(input.orderCode);
+  const totalStr = `₹${input.totalAmount.toLocaleString("en-IN")}`;
+  const method = escapeTelegramHtml(formatOrderMethod(input.paymentMethod));
+  const itemLines = input.items.map(
+    (item) =>
+      `  • ${escapeTelegramHtml(item.title)} × ${item.qty} — ₹${(item.unitPrice * item.qty).toLocaleString("en-IN")}`
+  );
+
+  if (stage === "order_received") {
+    const text = [
+      `✦ <b>MAKERSARK STUDIO · KANNUR</b>`,
+      `<i>Order Received</i>`,
+      `────────────────────`,
+      `Hi <b>${name}</b>, thank you for shopping with <b>MakersArk</b>!`,
+      ``,
+      `We have received your studio order:`,
+      `• <b>Order ID:</b> <code>#${code}</code>`,
+      `• <b>Order Total:</b> <b>${totalStr}</b>`,
+      `• <b>Payment:</b> ${method}`,
+      ...(itemLines.length > 0 ? [``, `<b>Items:</b>`, ...itemLines] : []),
+      ``,
+      `Our Kannur studio team is verifying stock for your items and will message you here shortly to confirm.`,
+    ].join("\n");
+    return sendTelegramMessage(text, undefined, customerChatId);
+  }
+
+  if (stage === "confirm_stock") {
+    const nextStep =
+      input.paymentMethod === "cod"
+        ? "we can start packing your parcel"
+        : "we can share your payment details";
+    const text = [
+      `✦ <b>MAKERSARK STUDIO · KANNUR</b>`,
+      `<i>Stock Verified & Ready</i>`,
+      `────────────────────`,
+      `Hi <b>${name}</b>, great news — every item in your order is in stock and reserved for you!`,
+      ``,
+      `• <b>Order ID:</b> <code>#${code}</code>`,
+      `• <b>Order Total:</b> <b>${totalStr}</b>`,
+      `• <b>Payment:</b> ${method}`,
+      ...(itemLines.length > 0 ? [``, `<b>Items:</b>`, ...itemLines] : []),
+      ``,
+      `Tap <b>Confirm Order</b> below so ${nextStep}.`,
+    ].join("\n");
+    return sendTelegramMessage(
+      text,
+      [[{ text: "✅ Confirm Order", callback_data: `cust:confirm:${input.orderCode}` }]],
+      customerChatId
+    );
+  }
+
+  if (stage === "payment_info") {
+    if (input.paymentMethod === "cod") {
+      const text = [
+        `✦ <b>MAKERSARK STUDIO · KANNUR</b>`,
+        `<i>Order Confirmed · Cash on Delivery</i>`,
+        `────────────────────`,
+        `Thank you for confirming, <b>${name}</b>!`,
+        ``,
+        `• <b>Order ID:</b> <code>#${code}</code>`,
+        `• <b>Payable on Delivery:</b> <b>${totalStr}</b>`,
+        ``,
+        `We are carefully packing your parcel at our Kannur studio and will notify you here once dispatched.`,
+      ].join("\n");
+      return sendTelegramMessage(text, undefined, customerChatId);
+    }
+
+    if (input.paymentMethod === "upi") {
+      const caption = [
+        `✦ <b>MAKERSARK STUDIO · KANNUR</b>`,
+        `<i>UPI Payment QR</i>`,
+        `────────────────────`,
+        `Thank you for confirming, <b>${name}</b>!`,
+        ``,
+        `• <b>Order ID:</b> <code>#${code}</code>`,
+        `• <b>Amount Payable:</b> <b>${totalStr}</b>`,
+        ``,
+        `Scan this GPay QR to complete your UPI payment and reply with a screenshot on WhatsApp (+91 94952 17987) or here so we can dispatch your parcel from Kannur!`,
+      ].join("\n");
+
+      try {
+        const qrPath = path.join(process.cwd(), "public", "gpay-qr.png");
+        const qrBuffer = await fs.readFile(qrPath);
+        const photoRes = await sendTelegramPhoto(
+          customerChatId,
+          qrBuffer,
+          "gpay-qr.png",
+          caption
+        );
+        if (photoRes.ok) return photoRes;
+      } catch {
+        // Fallback to text message if QR image is unavailable
+      }
+      return sendTelegramMessage(caption, undefined, customerChatId);
+    }
+
+    const cardText = [
+      `✦ <b>MAKERSARK STUDIO · KANNUR</b>`,
+      `<i>Card / NetBanking Payment</i>`,
+      `────────────────────`,
+      `Thank you for confirming, <b>${name}</b>!`,
+      ``,
+      `• <b>Order ID:</b> <code>#${code}</code>`,
+      `• <b>Amount Payable:</b> <b>${totalStr}</b>`,
+      ``,
+      `Our Kannur studio is sharing your secure Card / NetBanking payment link on WhatsApp (+91 94952 17987).`,
+    ].join("\n");
+    return sendTelegramMessage(cardText, undefined, customerChatId);
+  }
+
+  const dispatchText = [
+    `✦ <b>MAKERSARK STUDIO · DISPATCHED</b>`,
+    `<i>On Its Way from Kannur</i>`,
+    `────────────────────`,
+    `Hi <b>${name}</b>, your order <code>#${code}</code> has been packed with care and dispatched from our Kannur studio!`,
+    ``,
+    `Thank you for creating with MakersArk ✨`,
+  ].join("\n");
+  return sendTelegramMessage(
+    dispatchText,
+    [[{ text: "📦 Track Order", url: "https://makersark.in/my-order" }]],
+    customerChatId
+  );
 }
 
 export async function sendTelegramErrorAlert(input: {

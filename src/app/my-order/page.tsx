@@ -466,6 +466,14 @@ export default function MyOrderPage() {
                         </div>
 
                         <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                          <a
+                            href={`https://t.me/makersark_bot?start=${encodeURIComponent(order.id)}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-[#8EC5FF]/25 hover:bg-[#8EC5FF] text-[#3B2418] text-xs font-black uppercase tracking-wider transition-colors"
+                          >
+                            <span>Telegram Updates</span>
+                          </a>
                           <button
                             type="button"
                             onClick={() => handleReorder(order)}

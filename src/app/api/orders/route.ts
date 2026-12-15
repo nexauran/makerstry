@@ -10,6 +10,7 @@ import {
   buildOrderCustomerEmail,
 } from "@/lib/email-templates";
 import {
+  sendCustomerTelegramUpdate,
   sendTelegramErrorAlert,
   sendTelegramOrderAlert,
 } from "@/lib/telegram";
@@ -205,6 +206,21 @@ export async function POST(req: Request) {
     const paymentStatus =
       paymentMethod === "cod" ? "pending" : "awaiting_payment";
 
+    let linkedTelegramChatId: string | null = null;
+    if (db && userId) {
+      const { data: prevTgOrder } = await db
+        .from("orders")
+        .select("telegram_chat_id")
+        .eq("user_id", userId)
+        .not("telegram_chat_id", "is", null)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (prevTgOrder?.telegram_chat_id) {
+        linkedTelegramChatId = String(prevTgOrder.telegram_chat_id);
+      }
+    }
+
     if (db) {
       const { data: orderRow, error: orderError } = await db
         .from("orders")
@@ -222,6 +238,7 @@ export async function POST(req: Request) {
           payment_status: paymentStatus,
           status: "order_placed",
           total_amount: totalAmount,
+          ...(linkedTelegramChatId ? { telegram_chat_id: linkedTelegramChatId } : {}),
           ...(idempotencyKey ? { idempotency_key: idempotencyKey } : {}),
         })
         .select("id")
@@ -262,26 +279,38 @@ export async function POST(req: Request) {
       });
     }
 
+    const orderAlertPayload = {
+      orderCode,
+      customerName,
+      customerEmail,
+      customerPhone: body.customerPhone ?? null,
+      shippingAddress: body.shippingAddress ?? null,
+      destination: resolvedDestination.slice(0, 120),
+      paymentMethod,
+      status: "order_placed",
+      paymentStatus,
+      totalAmount,
+      items: resolvedItems.map((i) => ({
+        productId: i.productId,
+        title: i.title,
+        qty: i.qty,
+        unitPrice: i.unitPrice,
+      })),
+    };
+
     const notifications: Promise<unknown>[] = [
-      sendTelegramOrderAlert({
-        orderCode,
-        customerName,
-        customerEmail,
-        customerPhone: body.customerPhone ?? null,
-        shippingAddress: body.shippingAddress ?? null,
-        destination: resolvedDestination.slice(0, 120),
-        paymentMethod,
-        status: "order_placed",
-        paymentStatus,
-        totalAmount,
-        items: resolvedItems.map((i) => ({
-          productId: i.productId,
-          title: i.title,
-          qty: i.qty,
-          unitPrice: i.unitPrice,
-        })),
-      }),
+      sendTelegramOrderAlert(orderAlertPayload),
     ];
+
+    if (linkedTelegramChatId) {
+      notifications.push(
+        sendCustomerTelegramUpdate(
+          linkedTelegramChatId,
+          orderAlertPayload,
+          "order_received"
+        )
+      );
+    }
 
     if (resend) {
       const emailItems = resolvedItems.map((i) => ({

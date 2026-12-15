@@ -8,9 +8,10 @@ import { GET as exportGet } from "@/app/api/account/export/route";
 import { GET as healthGet } from "@/app/api/health/route";
 import { uploadCmsMedia } from "@/components/AdminSectionShell";
 import { buildOrderReceivedMessage, buildWaLink } from "@/lib/whatsapp-templates";
-import { sendTelegramOrderAlert } from "@/lib/telegram";
+import { sendCustomerTelegramUpdate, sendTelegramOrderAlert } from "@/lib/telegram";
 import { POST as telegramWebhookPost } from "@/app/api/telegram/webhook/route";
 import { GET as dailyDigestGet } from "@/app/api/cron/daily-digest/route";
+import { POST as adminNotifyPost } from "@/app/api/admin/orders/notify/route";
 
 describe("Rate Limiting", () => {
   it("allows up to limit and blocks excess requests with Retry-After", () => {
@@ -264,5 +265,51 @@ describe("WhatsApp Templates & Telegram Order Alerts", () => {
 
     if (prevCron !== undefined) process.env.CRON_SECRET = prevCron;
     else delete process.env.CRON_SECRET;
+  });
+
+  it("rejects unauthenticated /api/admin/orders/notify requests with 401", async () => {
+    const req = new Request("http://localhost/api/admin/orders/notify", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ orderCode: "MA-1001", stage: "order_received" }),
+    });
+    const res = await adminNotifyPost(req);
+    expect(res.status).toBe(401);
+  });
+
+  it("sends customer Telegram confirm_stock update with Confirm Order button", async () => {
+    const prevToken = process.env.TELEGRAM_BOT_TOKEN;
+    const prevChat = process.env.TELEGRAM_CHAT_ID;
+    process.env.TELEGRAM_BOT_TOKEN = "test-bot-token";
+    process.env.TELEGRAM_CHAT_ID = "123456";
+
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(new Response(JSON.stringify({ ok: true }), { status: 200 }));
+
+    const result = await sendCustomerTelegramUpdate(
+      "99887766",
+      {
+        orderCode: "MA-2001",
+        customerName: "Riya",
+        paymentMethod: "upi",
+        totalAmount: 799,
+        items: [{ productId: 1, title: "Terracotta Vase", qty: 1, unitPrice: 799 }],
+      },
+      "confirm_stock"
+    );
+
+    expect(result).toEqual({ ok: true });
+    const [, init] = fetchSpy.mock.calls[0] as [string, RequestInit];
+    const body = JSON.parse(String(init.body));
+    expect(body.chat_id).toBe("99887766");
+    expect(body.text).toContain("Stock Verified & Ready");
+    expect(body.reply_markup.inline_keyboard[0][0].callback_data).toBe("cust:confirm:MA-2001");
+
+    fetchSpy.mockRestore();
+    if (prevToken !== undefined) process.env.TELEGRAM_BOT_TOKEN = prevToken;
+    else delete process.env.TELEGRAM_BOT_TOKEN;
+    if (prevChat !== undefined) process.env.TELEGRAM_CHAT_ID = prevChat;
+    else delete process.env.TELEGRAM_CHAT_ID;
   });
 });

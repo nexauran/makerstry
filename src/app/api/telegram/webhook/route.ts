@@ -9,7 +9,9 @@ import {
   buildOrderTelegramContent,
   editTelegramMessage,
   escapeTelegramHtml,
+  sendCustomerTelegramUpdate,
   sendTelegramMessage,
+  type TelegramOrderAlertInput,
 } from "@/lib/telegram";
 
 interface DbOrderItem {
@@ -20,6 +22,7 @@ interface DbOrderItem {
 
 interface DbOrderRow {
   id: string;
+  user_id?: string | null;
   order_code: string;
   customer_name: string | null;
   customer_email: string | null;
@@ -28,6 +31,7 @@ interface DbOrderRow {
   destination: string | null;
   payment_method: string | null;
   payment_status: string | null;
+  telegram_chat_id?: string | null;
   status: string;
   total_amount: number;
   created_at: string;
@@ -76,16 +80,16 @@ async function resolveProductTitleMap(
   return map;
 }
 
-async function formatOrderForTelegram(
+async function toTelegramOrderInput(
   db: NonNullable<ReturnType<typeof getServiceSupabase>>,
   order: DbOrderRow
-) {
+): Promise<TelegramOrderAlertInput> {
   const items = order.order_items ?? [];
   const titleMap = await resolveProductTitleMap(
     db,
     items.map((i) => i.product_id)
   );
-  return buildOrderTelegramContent({
+  return {
     orderCode: order.order_code,
     customerName: order.customer_name,
     customerEmail: order.customer_email,
@@ -102,7 +106,7 @@ async function formatOrderForTelegram(
       qty: i.qty,
       unitPrice: i.unit_price,
     })),
-  });
+  };
 }
 
 export async function POST(req: Request) {
@@ -138,12 +142,103 @@ export async function POST(req: Request) {
     callbackQuery?.message?.chat?.id ?? message?.chat?.id ?? ""
   );
 
-  // Strict lock: ignore any user other than the owner's TELEGRAM_CHAT_ID
-  if (!incomingChatId || incomingChatId !== allowedChatId) {
+  if (!incomingChatId) {
     return NextResponse.json({ ok: true, ignored: true });
   }
 
   const db = getServiceSupabase();
+
+  // --- CUSTOMER FLOW 1: Deep-link /start <ORDER_CODE> ---
+  const rawMessageText = message?.text?.trim() ?? "";
+  if (rawMessageText.startsWith("/start ")) {
+    const startArg = rawMessageText.slice(7).trim().replace(/^#/, "").toUpperCase();
+    if (startArg && db) {
+      const { data: order } = await db
+        .from("orders")
+        .select("*, order_items(product_id, qty, unit_price)")
+        .eq("order_code", startArg)
+        .maybeSingle();
+
+      if (order) {
+        const orderRow = order as DbOrderRow;
+        await db
+          .from("orders")
+          .update({ telegram_chat_id: incomingChatId })
+          .eq("id", orderRow.id);
+
+        if (orderRow.user_id) {
+          await db
+            .from("orders")
+            .update({ telegram_chat_id: incomingChatId })
+            .eq("user_id", orderRow.user_id)
+            .is("telegram_chat_id", null);
+        }
+
+        const payload = await toTelegramOrderInput(db, orderRow);
+        await sendCustomerTelegramUpdate(incomingChatId, payload, "order_received");
+        return NextResponse.json({ ok: true, linked: orderRow.order_code });
+      }
+    }
+
+    if (incomingChatId !== allowedChatId) {
+      await sendTelegramMessage(
+        `Welcome to <b>MakersArk Studio</b>! Use the <i>Get Live Updates on Telegram</i> button on your order page to link your order.`,
+        undefined,
+        incomingChatId
+      );
+      return NextResponse.json({ ok: true });
+    }
+  }
+
+  // --- CUSTOMER FLOW 2: Customer taps "✅ Confirm Order" ---
+  if (callbackQuery?.data?.startsWith("cust:confirm:") && callbackQuery.message) {
+    const orderCode = callbackQuery.data.slice("cust:confirm:".length).trim();
+    if (!db) {
+      await answerTelegramCallback(callbackQuery.id, "Service unavailable");
+      return NextResponse.json({ ok: true });
+    }
+
+    const { data: order } = await db
+      .from("orders")
+      .select("*, order_items(product_id, qty, unit_price)")
+      .eq("order_code", orderCode)
+      .maybeSingle();
+
+    const orderRow = order as DbOrderRow | null;
+    if (!orderRow || String(orderRow.telegram_chat_id ?? "") !== incomingChatId) {
+      await answerTelegramCallback(callbackQuery.id, "Order not linked to this chat");
+      return NextResponse.json({ ok: true, ignored: true });
+    }
+
+    await db
+      .from("orders")
+      .update({ status: "confirmed" })
+      .eq("id", orderRow.id);
+    orderRow.status = "confirmed";
+
+    const payload = await toTelegramOrderInput(db, orderRow);
+    await Promise.all([
+      answerTelegramCallback(callbackQuery.id, `Order #${orderCode} confirmed!`),
+      editTelegramMessage(
+        incomingChatId,
+        callbackQuery.message.message_id,
+        `✅ <b>Order #${escapeTelegramHtml(orderCode)} Confirmed!</b>\nSending your payment / dispatch details now...`
+      ),
+      sendCustomerTelegramUpdate(incomingChatId, payload, "payment_info"),
+      sendTelegramMessage(
+        `✅ <b>CUSTOMER CONFIRMED ORDER #${escapeTelegramHtml(orderCode)}</b> via Telegram (${escapeTelegramHtml(orderRow.customer_name || "Maker")}).`,
+        undefined,
+        allowedChatId
+      ),
+    ]);
+    return NextResponse.json({ ok: true });
+  }
+
+  // --- STRICT ADMIN LOCK: Ignore all other actions from non-owner chat IDs ---
+  if (incomingChatId !== allowedChatId) {
+    return NextResponse.json({ ok: true, ignored: true });
+  }
+
   if (!db) {
     if (callbackQuery) {
       await answerTelegramCallback(callbackQuery.id, "Database not configured");
@@ -151,7 +246,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: false, error: "DB unavailable" }, { status: 500 });
   }
 
-  // 1. Handle inline button callbacks: ord:<action>:<orderCode>
+  // 1. Handle admin inline button callbacks: ord:<action>:<orderCode>
   if (callbackQuery?.data && callbackQuery.message) {
     const parts = callbackQuery.data.split(":");
     if (parts[0] === "ord" && parts.length === 3) {
@@ -190,14 +285,10 @@ export async function POST(req: Request) {
       }
 
       const orderRow = updated as DbOrderRow;
+      const payload = await toTelegramOrderInput(db, orderRow);
 
       // Auto-email customer when marked dispatched
       if (action === "shipped" && resend && orderRow.customer_email) {
-        const items = orderRow.order_items ?? [];
-        const titleMap = await resolveProductTitleMap(
-          db,
-          items.map((i) => i.product_id)
-        );
         await resend.emails
           .send({
             from: EMAIL_SENDERS.order,
@@ -207,10 +298,10 @@ export async function POST(req: Request) {
               orderCode: orderRow.order_code,
               name: orderRow.customer_name || undefined,
               total: orderRow.total_amount,
-              items: items.map((i) => ({
-                title: titleMap.get(i.product_id) ?? `Product #${i.product_id}`,
+              items: payload.items.map((i) => ({
+                title: i.title,
                 qty: i.qty,
-                price: i.unit_price,
+                price: i.unitPrice,
               })),
             }),
             text: `Great news! Your MakersArk order #${orderRow.order_code} has been dispatched from our Kannur studio. Track it at https://makersark.in/my-order`,
@@ -218,7 +309,24 @@ export async function POST(req: Request) {
           .catch((e) => console.error("Dispatch email error:", e));
       }
 
-      const content = await formatOrderForTelegram(db, orderRow);
+      // Also notify customer on Telegram if they linked their chat
+      if (orderRow.telegram_chat_id) {
+        if (action === "confirmed") {
+          await sendCustomerTelegramUpdate(
+            orderRow.telegram_chat_id,
+            payload,
+            "confirm_stock"
+          );
+        } else if (action === "shipped") {
+          await sendCustomerTelegramUpdate(
+            orderRow.telegram_chat_id,
+            payload,
+            "dispatched"
+          );
+        }
+      }
+
+      const content = buildOrderTelegramContent(payload);
       await Promise.all([
         editTelegramMessage(
           callbackQuery.message.chat.id,
@@ -233,12 +341,11 @@ export async function POST(req: Request) {
   }
 
   // 2. Handle admin commands
-  const rawText = message?.text?.trim() ?? "";
-  if (!rawText) {
+  if (!rawMessageText) {
     return NextResponse.json({ ok: true });
   }
 
-  const [cmdRaw, ...args] = rawText.split(/\s+/);
+  const [cmdRaw, ...args] = rawMessageText.split(/\s+/);
   const cmd = cmdRaw.toLowerCase().split("@")[0];
 
   if (cmd === "/start" || cmd === "/help") {
@@ -276,14 +383,14 @@ export async function POST(req: Request) {
     }
 
     for (const row of pendingOrders as DbOrderRow[]) {
-      const content = await formatOrderForTelegram(db, row);
+      const payload = await toTelegramOrderInput(db, row);
+      const content = buildOrderTelegramContent(payload);
       await sendTelegramMessage(content.text, content.inlineKeyboard, incomingChatId);
     }
     return NextResponse.json({ ok: true });
   }
 
   if (cmd === "/today") {
-    // Compute start of today in IST (UTC+5:30)
     const now = new Date();
     const istOffsetMs = 5.5 * 60 * 60 * 1000;
     const istNow = new Date(now.getTime() + istOffsetMs);
@@ -348,7 +455,8 @@ export async function POST(req: Request) {
       return NextResponse.json({ ok: true });
     }
 
-    const content = await formatOrderForTelegram(db, order as DbOrderRow);
+    const payload = await toTelegramOrderInput(db, order as DbOrderRow);
+    const content = buildOrderTelegramContent(payload);
     await sendTelegramMessage(content.text, content.inlineKeyboard, incomingChatId);
     return NextResponse.json({ ok: true });
   }

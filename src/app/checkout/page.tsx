@@ -272,6 +272,17 @@ export default function CheckoutPage() {
               .
             </p>
             <div className="flex flex-wrap items-center justify-center gap-3">
+              {placedOrderCode && (
+                <a
+                  href={`https://t.me/makersark_bot?start=${encodeURIComponent(placedOrderCode)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#8EC5FF] hover:bg-[#3B2418] text-[#3B2418] hover:text-white text-xs font-extrabold uppercase tracking-wider transition-colors"
+                >
+                  <span>Get Live Updates on Telegram</span>
+                  <ArrowUpRight className="w-4 h-4" />
+                </a>
+              )}
               <Link
                 href="/my-order"
                 className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#3B2418] hover:bg-[#8EC5FF] text-white hover:text-[#3B2418] text-xs font-extrabold uppercase tracking-wider transition-colors"

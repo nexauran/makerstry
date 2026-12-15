@@ -50,6 +50,24 @@ export default function AdminOrdersPage() {
     );
   };
 
+  const notifyCustomerTelegram = async (
+    orderCode: string,
+    stage: "order_received" | "confirm_stock" | "payment_info" | "dispatched"
+  ) => {
+    if (!supabase) return;
+    const { data: sessionData } = await supabase.auth.getSession();
+    const token = sessionData.session?.access_token;
+    if (!token) return;
+    await fetch("/api/admin/orders/notify", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ orderCode, stage }),
+    }).catch(() => {});
+  };
+
   return (
     <AdminSectionShell
       title="Orders Management."
@@ -145,6 +163,12 @@ export default function AdminOrdersPage() {
                       )}
                       target="_blank"
                       rel="noopener noreferrer"
+                      onClick={() =>
+                        void notifyCustomerTelegram(
+                          order.order_code,
+                          "order_received"
+                        )
+                      }
                       className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#FBF8F4] hover:bg-[#F2E8DA] border border-[#3B2418]/15 text-[#3B2418] text-[10px] font-extrabold uppercase tracking-wider transition-colors"
                     >
                       <ClipboardCheck className="w-3.5 h-3.5 text-[#2C5F8D]" />
@@ -157,6 +181,12 @@ export default function AdminOrdersPage() {
                       )}
                       target="_blank"
                       rel="noopener noreferrer"
+                      onClick={() =>
+                        void notifyCustomerTelegram(
+                          order.order_code,
+                          "confirm_stock"
+                        )
+                      }
                       className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-[10px] font-extrabold uppercase tracking-wider transition-colors"
                     >
                       <MessageCircle className="w-3.5 h-3.5" />
@@ -169,6 +199,12 @@ export default function AdminOrdersPage() {
                       )}
                       target="_blank"
                       rel="noopener noreferrer"
+                      onClick={() =>
+                        void notifyCustomerTelegram(
+                          order.order_code,
+                          "payment_info"
+                        )
+                      }
                       className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#FBF8F4] hover:bg-[#F2E8DA] border border-[#3B2418]/15 text-[#3B2418] text-[10px] font-extrabold uppercase tracking-wider transition-colors"
                     >
                       <CreditCard className="w-3.5 h-3.5 text-[#2C5F8D]" />
@@ -181,6 +217,12 @@ export default function AdminOrdersPage() {
                       )}
                       target="_blank"
                       rel="noopener noreferrer"
+                      onClick={() =>
+                        void notifyCustomerTelegram(
+                          order.order_code,
+                          "dispatched"
+                        )
+                      }
                       className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#FBF8F4] hover:bg-[#F2E8DA] border border-[#3B2418]/15 text-[#3B2418] text-[10px] font-extrabold uppercase tracking-wider transition-colors"
                     >
                       <Truck className="w-3.5 h-3.5 text-[#2C5F8D]" />
