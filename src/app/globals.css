@@ -336,26 +336,82 @@ main {
 
 .ms-pending {
   opacity: 0;
-  transform: translateY(18px);
+  transform: translateY(20px);
+}
+
+.ms-pending[data-motion="zoom"] {
+  opacity: 0;
+  transform: translateY(16px) scale(0.95);
+}
+
+.ms-pending[data-motion="blur"] {
+  opacity: 0;
+  filter: blur(6px);
+  transform: translateY(14px);
 }
 
 .ms-revealed {
   opacity: 1;
-  transform: translateY(0);
+  filter: blur(0px);
+  transform: translateY(0) scale(1);
   transition:
-    opacity 0.58s cubic-bezier(0.22, 1, 0.36, 1) var(--ms-delay, 0ms),
-    transform 0.58s cubic-bezier(0.22, 1, 0.36, 1) var(--ms-delay, 0ms);
+    opacity 0.62s cubic-bezier(0.22, 1, 0.36, 1) var(--ms-delay, 0ms),
+    transform 0.62s cubic-bezier(0.22, 1, 0.36, 1) var(--ms-delay, 0ms),
+    filter 0.62s cubic-bezier(0.22, 1, 0.36, 1) var(--ms-delay, 0ms);
+}
+
+@keyframes ambient-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(28px, 22px, 0) scale(1.08);
+  }
+}
+
+@keyframes ambient-float-reverse {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-26px, -20px, 0) scale(1.06);
+  }
+}
+
+.animate-ambient-float {
+  animation: ambient-float 16s ease-in-out infinite;
+}
+
+.animate-ambient-float-reverse {
+  animation: ambient-float-reverse 19s ease-in-out infinite;
 }
 
 button,
 a {
   transition-property: color, background-color, border-color, transform, box-shadow, opacity;
-  transition-duration: 200ms;
+  transition-duration: 220ms;
   transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+button:hover:not(:disabled),
+a:hover {
+  will-change: transform;
+}
+
 button:active:not(:disabled) {
-  transform: scale(0.98);
+  transform: scale(0.97);
+}
+
+main article img,
+main .grid > a img {
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+main article:hover img,
+main .grid > a:hover img {
+  transform: scale(1.04);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -364,11 +420,14 @@ button:active:not(:disabled) {
   }
   main,
   .animate-route-shimmer,
+  .animate-ambient-float,
+  .animate-ambient-float-reverse,
   .ms-pending,
   .ms-revealed {
     animation: none !important;
     transition: none !important;
     opacity: 1 !important;
+    filter: none !important;
     transform: none !important;
   }
 }
