@@ -115,12 +115,71 @@ export default function CheckoutPage() {
       } => x !== null
     );
 
+  const [shippingQuote, setShippingQuote] = useState<{
+    shippingFee: number;
+    distanceKm: number;
+    zoneLabel: string;
+    estimatedDays: string;
+    city: string | null;
+    state: string | null;
+  } | null>(null);
+  const [quotingShipping, setQuotingShipping] = useState(false);
+
   const subtotal = enrichedItems.reduce(
     (sum, item) => sum + item.product.price * item.qty,
     0
   );
   const freeShipping = subtotal >= FREE_SHIPPING_THRESHOLD;
-  const shipping = enrichedItems.length === 0 || freeShipping ? 0 : SHIPPING_FEE;
+
+  const cleanPincode = pincode.replace(/\D/g, "");
+  const hasValidIndianPin = /^[1-9]\d{5}$/.test(cleanPincode);
+
+  useEffect(() => {
+    if (!hasValidIndianPin) {
+      return;
+    }
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      setQuotingShipping(true);
+      try {
+        const res = await fetch(
+          `/api/shipping/quote?pincode=${cleanPincode}&subtotal=${subtotal}&paymentMethod=${paymentMethod}`
+        );
+        const data = (await res.json()) as {
+          ok?: boolean;
+          quote?: {
+            shippingFee: number;
+            distanceKm: number;
+            zoneLabel: string;
+            estimatedDays: string;
+            city: string | null;
+            state: string | null;
+          };
+        };
+        if (!cancelled && data.ok && data.quote) {
+          setShippingQuote(data.quote);
+          if (!city.trim() && data.quote.city) {
+            setCity(data.quote.city);
+          }
+        }
+      } catch {
+        // Keep fallback
+      } finally {
+        if (!cancelled) setQuotingShipping(false);
+      }
+    }, 250);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [cleanPincode, hasValidIndianPin, subtotal, paymentMethod, city]);
+
+  const activeShippingQuote = hasValidIndianPin ? shippingQuote : null;
+  const shipping =
+    enrichedItems.length === 0 || freeShipping
+      ? 0
+      : (activeShippingQuote?.shippingFee ?? SHIPPING_FEE);
   const total = subtotal + shipping;
 
   const handleOpenPaymentModal = (e: React.FormEvent) => {
@@ -476,18 +535,16 @@ export default function CheckoutPage() {
                         key={opt.id}
                         type="button"
                         onClick={() => setPaymentMethod(opt.id)}
-                        className={`w-full flex items-start gap-3.5 p-4 rounded-2xl border text-left transition-all cursor-pointer ${
-                          active
-                            ? "bg-[#3B2418] text-white border-[#3B2418] shadow-sm"
-                            : "bg-[#FBF8F4] text-[#3B2418] border-[#3B2418]/12 hover:border-[#3B2418]/35"
-                        }`}
+                        className={`w-full flex items-start gap-3.5 p-4 rounded-2xl border text-left transition-all cursor-pointer ${active
+                          ? "bg-[#3B2418] text-white border-[#3B2418] shadow-sm"
+                          : "bg-[#FBF8F4] text-[#3B2418] border-[#3B2418]/12 hover:border-[#3B2418]/35"
+                          }`}
                       >
                         <div
-                          className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
-                            active
-                              ? "bg-[#8EC5FF] text-[#3B2418]"
-                              : "bg-white text-[#2B7EA8] border border-[#3B2418]/10"
-                          }`}
+                          className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${active
+                            ? "bg-[#8EC5FF] text-[#3B2418]"
+                            : "bg-white text-[#2B7EA8] border border-[#3B2418]/10"
+                            }`}
                         >
                           <Icon className="w-4 h-4" />
                         </div>
@@ -496,9 +553,8 @@ export default function CheckoutPage() {
                             {opt.title}
                           </p>
                           <p
-                            className={`text-[11px] mt-0.5 ${
-                              active ? "text-white/75" : "text-[#6E5649]"
-                            }`}
+                            className={`text-[11px] mt-0.5 ${active ? "text-white/75" : "text-[#6E5649]"
+                              }`}
                           >
                             {opt.desc}
                           </p>
@@ -567,11 +623,28 @@ export default function CheckoutPage() {
                   </span>
                 </div>
                 <div className="flex items-center justify-between text-white/75">
-                  <span>Studio Shipping</span>
+                  <span>
+                    Studio Shipping{" "}
+                    {quotingShipping ? (
+                      <span className="text-[10px] text-white/55">(calculating...)</span>
+                    ) : activeShippingQuote && activeShippingQuote.distanceKm > 0 ? (
+                      <span className="text-[10px] text-white/60">
+                        ({activeShippingQuote.distanceKm.toLocaleString("en-IN")} km ·{" "}
+                        {activeShippingQuote.estimatedDays})
+                      </span>
+                    ) : null}
+                  </span>
                   <span className="font-bold text-[#8EC5FF]">
                     {shipping === 0 ? "FREE" : `₹${shipping}`}
                   </span>
                 </div>
+                {activeShippingQuote && activeShippingQuote.distanceKm > 0 && (
+                  <p className="text-[10px] text-white/60">
+                    Kannur (670001) → {activeShippingQuote.city ?? activeShippingQuote.zoneLabel}
+                    {activeShippingQuote.state ? `, ${activeShippingQuote.state}` : ""} ·{" "}
+                    {activeShippingQuote.zoneLabel}
+                  </p>
+                )}
                 <div className="pt-2.5 border-t border-white/12 flex items-center justify-between">
                   <span className="text-xs font-extrabold uppercase tracking-wider text-white">
                     Total

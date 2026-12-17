@@ -17,6 +17,8 @@ import { POST as reviewsUploadPost } from "@/app/api/reviews/upload/route";
 import { POST as accountDeletePost } from "@/app/api/account/delete/route";
 import { POST as feedbackPost } from "@/app/api/feedback/route";
 import { verifyTurnstileToken } from "@/lib/turnstile";
+import { calculateShippingQuote, haversineDistanceKm } from "@/lib/shipping";
+import { GET as shippingQuoteGet } from "@/app/api/shipping/quote/route";
 
 describe("Rate Limiting", () => {
   it("allows up to limit and blocks excess requests with Retry-After", () => {
@@ -422,5 +424,46 @@ describe("Cloudflare Integration (Turnstile, R2 & Real IP)", () => {
 
     if (prevSecret !== undefined) process.env.TURNSTILE_SECRET_KEY = prevSecret;
     else delete process.env.TURNSTILE_SECRET_KEY;
+  });
+});
+
+describe("Distance-Based Shipping Calculator", () => {
+  it("computes accurate Haversine distance from Kannur to New Delhi", () => {
+    const km = haversineDistanceKm(11.8745, 75.3704, 28.6139, 77.209);
+    expect(km).toBeGreaterThan(1800);
+    expect(km).toBeLessThan(2000);
+  });
+
+  it("varies shipping rate by distance from Kannur and waives over ₹999", async () => {
+    // Mock external geocoding so test is deterministic offline/in sandbox
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockRejectedValue(new Error("offline"));
+
+    const kannurQuote = await calculateShippingQuote({
+      pincode: "670001",
+      subtotal: 500,
+    });
+    const delhiQuote = await calculateShippingQuote({
+      pincode: "110001",
+      subtotal: 500,
+    });
+    const freeQuote = await calculateShippingQuote({
+      pincode: "110001",
+      subtotal: 1200,
+    });
+
+    expect(kannurQuote.shippingFee).toBe(39);
+    expect(delhiQuote.shippingFee).toBe(129);
+    expect(delhiQuote.distanceKm).toBeGreaterThan(kannurQuote.distanceKm);
+    expect(freeQuote.shippingFee).toBe(0);
+
+    fetchSpy.mockRestore();
+  });
+
+  it("rejects invalid pincode on GET /api/shipping/quote with 400", async () => {
+    const req = new Request("http://localhost/api/shipping/quote?pincode=123&subtotal=500");
+    const res = await shippingQuoteGet(req);
+    expect(res.status).toBe(400);
   });
 });

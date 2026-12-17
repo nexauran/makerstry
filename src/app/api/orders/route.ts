@@ -4,6 +4,7 @@ import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { FEATURED_PRODUCTS } from "@/lib/catalog";
 import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
+import { calculateShippingQuote } from "@/lib/shipping";
 import { EMAIL_SENDERS, STUDIO_INBOX, resend } from "@/lib/resend";
 import {
   buildOrderAdminEmail,
@@ -198,7 +199,13 @@ export async function POST(req: Request) {
       (sum, item) => sum + item.unitPrice * item.qty,
       0
     );
-    const shipping = subtotal >= 999 ? 0 : 79;
+    const paymentMethod = body.paymentMethod ?? "cod";
+    const shippingQuote = await calculateShippingQuote({
+      pincode: body.pincode,
+      subtotal,
+      paymentMethod,
+    });
+    const shipping = shippingQuote.shippingFee;
     const totalAmount = subtotal + shipping;
     const orderCode = `MA-${crypto.randomBytes(4).toString("hex").toUpperCase()}`;
 
@@ -207,7 +214,6 @@ export async function POST(req: Request) {
         ? `${body.city}, ${body.pincode}`
         : body.city || body.destination || "India";
 
-    const paymentMethod = body.paymentMethod ?? "cod";
     const paymentStatus =
       paymentMethod === "cod" ? "pending" : "awaiting_payment";
 
