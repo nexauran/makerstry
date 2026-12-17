@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Montserrat } from "next/font/google";
 import BottomNav from "@/components/BottomNav";
 import CookieConsent from "@/components/CookieConsent";
+import GlobalMotionSystem from "@/components/GlobalMotionSystem";
 import OfflineBanner from "@/components/OfflineBanner";
 import StudioOnboardingModal from "@/components/StudioOnboardingModal";
 import ToastHost from "@/components/ToastHost";
@@ -118,6 +119,7 @@ export default function RootLayout({
           Skip to main content
         </a>
         <OfflineBanner />
+        <GlobalMotionSystem />
         {children}
         <ToastHost />
         <CookieConsent />
