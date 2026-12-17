@@ -49,14 +49,14 @@ const nextConfig: NextConfig = {
             value: [
               "default-src 'self'",
               process.env.NODE_ENV !== "production"
-                ? "script-src 'self' 'unsafe-inline' 'unsafe-eval'"
-                : "script-src 'self' 'unsafe-inline'",
+                ? "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://challenges.cloudflare.com"
+                : "script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com",
               "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
               "font-src 'self' data: https://fonts.gstatic.com",
               "img-src 'self' data: blob: https://ogrvuroqtckbqabasdbz.supabase.co https://*.instagram.com https://*.cdninstagram.com",
               "media-src 'self' blob: https://ogrvuroqtckbqabasdbz.supabase.co",
-              "connect-src 'self' https://ogrvuroqtckbqabasdbz.supabase.co wss://ogrvuroqtckbqabasdbz.supabase.co",
-              "frame-src 'self' https://www.instagram.com",
+              "connect-src 'self' https://ogrvuroqtckbqabasdbz.supabase.co wss://ogrvuroqtckbqabasdbz.supabase.co https://challenges.cloudflare.com",
+              "frame-src 'self' https://www.instagram.com https://challenges.cloudflare.com",
               "object-src 'none'",
               "base-uri 'self'",
               "frame-ancestors 'self'",

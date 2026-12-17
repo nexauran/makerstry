@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { checkRateLimit } from "@/lib/rateLimit";
+import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
 import { POST as ordersPost } from "@/app/api/orders/route";
 import { POST as emailPost } from "@/app/api/email/route";
 import { POST as revalidatePost } from "@/app/api/revalidate/route";
@@ -16,6 +16,7 @@ import { GET as reviewsGet, POST as reviewsPost } from "@/app/api/reviews/route"
 import { POST as reviewsUploadPost } from "@/app/api/reviews/upload/route";
 import { POST as accountDeletePost } from "@/app/api/account/delete/route";
 import { POST as feedbackPost } from "@/app/api/feedback/route";
+import { verifyTurnstileToken } from "@/lib/turnstile";
 
 describe("Rate Limiting", () => {
   it("allows up to limit and blocks excess requests with Retry-After", () => {
@@ -389,5 +390,37 @@ describe("Account Deletion & Beta Feedback", () => {
     });
     const res = await feedbackPost(req);
     expect(res.status).toBe(400);
+  });
+});
+
+describe("Cloudflare Integration (Turnstile, R2 & Real IP)", () => {
+  it("reads cf-connecting-ip first in getClientIp", () => {
+    const req = new Request("http://localhost/api/orders", {
+      headers: {
+        "cf-connecting-ip": "203.0.113.42",
+        "x-forwarded-for": "10.0.0.1",
+      },
+    });
+    expect(getClientIp(req)).toBe("203.0.113.42");
+  });
+
+  it("skips Turnstile verification when secret is unset and enforces when set", async () => {
+    const prevSecret = process.env.TURNSTILE_SECRET_KEY;
+    delete process.env.TURNSTILE_SECRET_KEY;
+    expect(await verifyTurnstileToken(null)).toEqual({ ok: true, skipped: true });
+
+    process.env.TURNSTILE_SECRET_KEY = "test-turnstile-secret";
+    const missingRes = await verifyTurnstileToken("");
+    expect(missingRes.ok).toBe(false);
+
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(new Response(JSON.stringify({ success: true }), { status: 200 }));
+    const validRes = await verifyTurnstileToken("cf-token-abc", "203.0.113.42");
+    expect(validRes).toEqual({ ok: true });
+    fetchSpy.mockRestore();
+
+    if (prevSecret !== undefined) process.env.TURNSTILE_SECRET_KEY = prevSecret;
+    else delete process.env.TURNSTILE_SECRET_KEY;
   });
 });

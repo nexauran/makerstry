@@ -5,6 +5,7 @@ import { z } from "zod";
 import { EMAIL_SENDERS, resend } from "@/lib/resend";
 import { buildPasswordResetOtpEmail } from "@/lib/email-templates";
 import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
+import { verifyTurnstileToken } from "@/lib/turnstile";
 
 function hashOtp(email: string, otp: string): string {
   return crypto
@@ -52,6 +53,7 @@ const ForgotPasswordSchema = z.discriminatedUnion("action", [
   z.object({
     action: z.literal("send"),
     email: z.string().trim().email().max(180),
+    turnstileToken: z.string().trim().max(2048).optional(),
   }),
   z.object({
     action: z.literal("verify"),
@@ -85,6 +87,13 @@ export async function POST(req: Request) {
     }
 
     if (body.action === "send") {
+      const turnstile = await verifyTurnstileToken(body.turnstileToken, ip);
+      if (!turnstile.ok) {
+        return NextResponse.json(
+          { ok: false, error: turnstile.error || "Verification failed." },
+          { status: 400 }
+        );
+      }
       const ipLimit = checkRateLimit(`otp-send:ip:${ip}`, 5, 15 * 60 * 1000);
       if (!ipLimit.allowed) {
         return NextResponse.json(

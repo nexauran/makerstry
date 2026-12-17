@@ -3,6 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { EMAIL_SENDERS, STUDIO_INBOX, resend } from "@/lib/resend";
 import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
+import { verifyTurnstileToken } from "@/lib/turnstile";
 import {
   buildContactAdminEmail,
   buildCreatorAdminEmail,
@@ -26,6 +27,7 @@ const EmailSchema = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("newsletter"),
     email: z.string().trim().email().max(180),
+    turnstileToken: z.string().trim().max(2048).optional(),
   }),
   z.object({
     type: z.literal("contact"),
@@ -34,6 +36,7 @@ const EmailSchema = z.discriminatedUnion("type", [
     email: z.string().trim().email().max(180),
     orderId: z.string().trim().max(40).optional(),
     message: z.string().trim().min(1).max(3000),
+    turnstileToken: z.string().trim().max(2048).optional(),
   }),
   z.object({
     type: z.literal("creator"),
@@ -42,6 +45,7 @@ const EmailSchema = z.discriminatedUnion("type", [
     email: z.string().trim().email().max(180),
     handle: z.string().trim().min(1).max(120),
     pitch: z.string().trim().max(2000).optional(),
+    turnstileToken: z.string().trim().max(2048).optional(),
   }),
 ]);
 
@@ -66,6 +70,16 @@ export async function POST(req: Request) {
 
     const body = parsed.data;
     const targetEmail = body.email.toLowerCase();
+
+    if (body.type !== "welcome") {
+      const turnstile = await verifyTurnstileToken(body.turnstileToken, ip);
+      if (!turnstile.ok) {
+        return NextResponse.json(
+          { ok: false, error: turnstile.error || "Verification failed." },
+          { status: 400 }
+        );
+      }
+    }
 
     // Require authenticated user matching targetEmail for welcome emails
     if (body.type === "welcome") {

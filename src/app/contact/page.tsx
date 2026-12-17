@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import TurnstileWidget from "@/components/TurnstileWidget";
 import { supabase } from "@/lib/supabase";
 
 const INQUIRY_TOPICS = [
@@ -54,6 +55,7 @@ export default function ContactPage() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [copiedEmail, setCopiedEmail] = useState(false);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
 
   const handleCopyEmail = async () => {
     try {
@@ -96,6 +98,7 @@ export default function ContactPage() {
         email: email.trim(),
         orderId: orderId.trim() || undefined,
         message: message.trim(),
+        turnstileToken: turnstileToken || undefined,
       }),
     }).catch(() => {});
 
@@ -367,6 +370,8 @@ export default function ContactPage() {
                         {errorMsg}
                       </p>
                     )}
+
+                    <TurnstileWidget onToken={setTurnstileToken} />
 
                     <button
                       type="submit"

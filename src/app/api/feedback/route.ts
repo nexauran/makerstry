@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
+import { verifyTurnstileToken } from "@/lib/turnstile";
 import { EMAIL_SENDERS, STUDIO_INBOX, resend } from "@/lib/resend";
 import { escapeTelegramHtml, sendTelegramMessage } from "@/lib/telegram";
 
@@ -9,6 +10,7 @@ const FeedbackSchema = z.object({
   message: z.string().trim().min(5).max(1500),
   email: z.string().trim().email().max(180).optional(),
   page: z.string().trim().max(120).optional(),
+  turnstileToken: z.string().trim().max(2048).optional(),
 });
 
 export async function POST(req: Request) {
@@ -29,7 +31,14 @@ export async function POST(req: Request) {
     );
   }
 
-  const { category, message, email, page } = parsed.data;
+  const { category, message, email, page, turnstileToken } = parsed.data;
+  const turnstile = await verifyTurnstileToken(turnstileToken, ip);
+  if (!turnstile.ok) {
+    return NextResponse.json(
+      { ok: false, error: turnstile.error || "Verification failed." },
+      { status: 400 }
+    );
+  }
 
   await Promise.allSettled([
     sendTelegramMessage(

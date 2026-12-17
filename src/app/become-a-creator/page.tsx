@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import TurnstileWidget from "@/components/TurnstileWidget";
 import { supabase } from "@/lib/supabase";
 
 const CREATOR_SPECIALTIES = [
@@ -56,6 +57,7 @@ export default function BecomeACreatorPage() {
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -88,6 +90,7 @@ export default function BecomeACreatorPage() {
         email: email.trim(),
         handle: handle.trim(),
         pitch: pitch.trim() || undefined,
+        turnstileToken: turnstileToken || undefined,
       }),
     }).catch(() => {});
 
@@ -322,6 +325,8 @@ export default function BecomeACreatorPage() {
                       {errorMsg}
                     </p>
                   )}
+
+                  <TurnstileWidget onToken={setTurnstileToken} />
 
                   <button
                     type="submit"
