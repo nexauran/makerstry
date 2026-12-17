@@ -202,6 +202,7 @@ export default function Navbar() {
     { name: "products", label: "Products", href: "/admin/products", icon: Palette },
     { name: "moodboards", label: "Moodboards", href: "/admin/moodboards", icon: Bookmark },
     { name: "reels", label: "Reels", href: "/admin/reels", icon: Play },
+    { name: "tutorials", label: "Tutorials", href: "/admin/tutorials", icon: Play },
     { name: "categories", label: "Categories", href: "/admin/categories", icon: Tag },
     { name: "badges", label: "Badges", href: "/admin/badges", icon: Award },
     { name: "inquiries", label: "Inquiries", href: "/admin/inquiries", icon: MessageSquare },

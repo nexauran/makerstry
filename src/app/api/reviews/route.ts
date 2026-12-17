@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
+import { hasUserPurchasedProduct } from "@/lib/reviews-auth";
 
 const ReviewInputSchema = z.object({
   productId: z.number().int().positive(),
@@ -46,7 +47,25 @@ export async function GET(req: Request) {
       reviews: [],
       averageRating: 0,
       totalCount: 0,
+      canReview: false,
     });
+  }
+
+  // Optional auth check so the UI knows if the signed-in user purchased this item
+  let canReview = false;
+  const authHeader = req.headers.get("authorization");
+  const token = authHeader?.startsWith("Bearer ") ? authHeader.slice(7) : "";
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
+  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim();
+  if (token && url && key) {
+    const userClient = createClient(url, key, {
+      global: { headers: { Authorization: `Bearer ${token}` } },
+      auth: { autoRefreshToken: false, persistSession: false },
+    });
+    const { data: userData } = await userClient.auth.getUser(token);
+    if (userData.user) {
+      canReview = await hasUserPurchasedProduct(db, userData.user.id, rawId);
+    }
   }
 
   const { data, error } = await db
@@ -65,6 +84,7 @@ export async function GET(req: Request) {
       reviews: [],
       averageRating: 0,
       totalCount: 0,
+      canReview,
     });
   }
 
@@ -84,6 +104,7 @@ export async function GET(req: Request) {
     reviews,
     averageRating,
     totalCount,
+    canReview,
   });
 }
 
@@ -138,21 +159,16 @@ export async function POST(req: Request) {
 
   const db = getServiceSupabase() ?? userClient;
 
-  // Authoritative server-side check: did this user actually buy this product?
-  let verifiedPurchase = false;
-  const { data: userOrders } = await db
-    .from("orders")
-    .select("id, status, order_items(product_id)")
-    .eq("user_id", user.id)
-    .neq("status", "cancelled");
-
-  if (Array.isArray(userOrders)) {
-    verifiedPurchase = userOrders.some((ord) => {
-      const items = Array.isArray(ord.order_items)
-        ? (ord.order_items as Array<{ product_id: number }>)
-        : [];
-      return items.some((it) => Number(it.product_id) === productId);
-    });
+  // Authoritative server-side check: only verified buyers may review this product
+  const verifiedPurchase = await hasUserPurchasedProduct(db, user.id, productId);
+  if (!verifiedPurchase) {
+    return NextResponse.json(
+      {
+        ok: false,
+        error: "Only verified buyers who purchased this product can leave a review.",
+      },
+      { status: 403 }
+    );
   }
 
   const rawName =

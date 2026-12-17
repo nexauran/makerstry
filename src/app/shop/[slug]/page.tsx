@@ -7,8 +7,13 @@ import Footer from "@/components/Footer";
 import ProductDetailActions from "@/components/ProductDetailActions";
 import ProductReviewsSection from "@/components/ProductReviewsSection";
 import RelatedStudioPicksGrid from "@/components/RelatedStudioPicksGrid";
+import TutorialReelModalButton from "@/components/TutorialReelModalButton";
 import { FEATURED_PRODUCTS } from "@/lib/catalog";
-import { getProductBySlugFromSanity, getProducts } from "@/sanity/lib/queries";
+import {
+  getProductBySlugFromSanity,
+  getProducts,
+  getTutorials,
+} from "@/sanity/lib/queries";
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -72,14 +77,19 @@ export default async function ProductSlugPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const [product, allProducts] = await Promise.all([
+  const [product, allProducts, allTutorials] = await Promise.all([
     getProductBySlugFromSanity(slug),
     getProducts(),
+    getTutorials(),
   ]);
 
   if (!product) {
     notFound();
   }
+
+  const connectedTutorials = allTutorials.filter((t) =>
+    t.requiredProductSlugs.includes(product.slug)
+  );
 
   const relatedProducts = allProducts.filter(
     (p) => p.slug !== product.slug
@@ -246,6 +256,26 @@ export default async function ProductSlugPage({
             </div>
 
             <ProductDetailActions productId={product.id} price={product.price} />
+
+            {connectedTutorials.length > 0 && (
+              <div className="space-y-2.5 pt-2">
+                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[#2B7EA8]">
+                  Connected Studio Tutorials
+                </p>
+                {connectedTutorials.map((tut) => {
+                  const tutProducts = tut.requiredProductSlugs
+                    .map((s) => allProducts.find((p) => p.slug === s))
+                    .filter((p): p is NonNullable<typeof p> => Boolean(p));
+                  return (
+                    <TutorialReelModalButton
+                      key={tut.id}
+                      reel={tut}
+                      products={tutProducts.length > 0 ? tutProducts : [product]}
+                    />
+                  );
+                })}
+              </div>
+            )}
           </div>
         </div>
 

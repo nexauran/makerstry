@@ -23,6 +23,7 @@ import {
   getIdeas,
   getProducts,
   getReels,
+  getTutorials,
 } from "@/sanity/lib/queries";
 
 export default function AdminOverviewPage() {
@@ -32,6 +33,7 @@ export default function AdminOverviewPage() {
     products: 0,
     ideas: 0,
     reels: 0,
+    tutorials: 0,
     categories: 0,
     badges: 0,
     inquiries: 0,
@@ -50,6 +52,7 @@ export default function AdminOverviewPage() {
       prods,
       idas,
       rls,
+      tuts,
       cats,
       bdgs,
     ] = await Promise.all([
@@ -69,6 +72,7 @@ export default function AdminOverviewPage() {
       getProducts(),
       getIdeas(),
       getReels(),
+      getTutorials(),
       getCategories(),
       getBadges(),
     ]);
@@ -81,6 +85,7 @@ export default function AdminOverviewPage() {
       products: prods.length,
       ideas: idas.length,
       reels: rls.length,
+      tutorials: tuts.length,
       categories: cats.length,
       badges: bdgs.length,
       inquiries: inquiriesRes.count ?? 0,
@@ -125,6 +130,14 @@ export default function AdminOverviewPage() {
       desc: "Publish Instagram Reels and Maker Spotlight project videos.",
       icon: Play,
       accent: "bg-violet-50 text-violet-800 border-violet-200",
+    },
+    {
+      title: "Tutorial Reels",
+      href: "/admin/tutorials",
+      count: counts.tutorials,
+      desc: "Add dedicated tutorial videos and link them to specific products & ideas.",
+      icon: Play,
+      accent: "bg-sky-50 text-sky-800 border-sky-200",
     },
     {
       title: "Categories & Tags",

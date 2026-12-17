@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
+import { hasUserPurchasedProduct } from "@/lib/reviews-auth";
 
 const ALLOWED_IMAGE_MIME: Record<string, string> = {
   "image/jpeg": "jpg",
@@ -50,10 +51,33 @@ export async function POST(req: Request) {
 
   const formData = await req.formData().catch(() => null);
   const file = formData?.get("file");
+  const productId = Number(formData?.get("productId"));
   if (!(file instanceof File)) {
     return NextResponse.json(
       { ok: false, error: "Image file is required." },
       { status: 400 }
+    );
+  }
+
+  if (!Number.isInteger(productId) || productId <= 0) {
+    return NextResponse.json(
+      { ok: false, error: "Valid productId is required." },
+      { status: 400 }
+    );
+  }
+
+  const adminDb = createClient(url, serviceKey, {
+    auth: { autoRefreshToken: false, persistSession: false },
+  });
+
+  const purchased = await hasUserPurchasedProduct(adminDb, user.id, productId);
+  if (!purchased) {
+    return NextResponse.json(
+      {
+        ok: false,
+        error: "Only verified buyers who purchased this product can upload craft photos.",
+      },
+      { status: 403 }
     );
   }
 
@@ -74,10 +98,6 @@ export async function POST(req: Request) {
 
   const buffer = Buffer.from(await file.arrayBuffer());
   const objectPath = `reviews/${user.id}/${crypto.randomUUID()}.${ext}`;
-
-  const adminDb = createClient(url, serviceKey, {
-    auth: { autoRefreshToken: false, persistSession: false },
-  });
 
   const { error: uploadError } = await adminDb.storage
     .from("cms-media")

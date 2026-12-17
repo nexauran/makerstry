@@ -23,6 +23,7 @@ import {
   getProducts,
   getReelBySlugFromSanity,
   getReels,
+  getTutorials,
 } from "@/sanity/lib/queries";
 
 export const revalidate = 60;
@@ -40,11 +41,12 @@ export default async function DiscoverDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const [reel, allIdeas, allReels, allProducts] = await Promise.all([
+  const [reel, allIdeas, allReels, allProducts, allTutorials] = await Promise.all([
     getReelBySlugFromSanity(slug),
     getIdeas(),
     getReels(),
     getProducts(),
+    getTutorials(),
   ]);
   const idea = reel ? undefined : await getIdeaBySlugFromSanity(slug);
 
@@ -95,22 +97,38 @@ export default async function DiscoverDetailPage({
         ? [featuredProduct, ...complementaryProducts.slice(0, 3)]
         : complementaryProducts.slice(0, 4);
 
-  // Find a companion tutorial reel for idea pages when available
+  // Find a dedicated companion tutorial reel for idea pages (no random Spotlight Reel fallback)
+  const matchedTutorial = idea
+    ? allTutorials.find(
+        (t) =>
+          t.linkedIdeaSlugs.includes(idea.slug) ||
+          (idea.featuredProductSlug &&
+            t.requiredProductSlugs.includes(idea.featuredProductSlug))
+      )
+    : undefined;
+
   const companionReel = idea
     ? idea.videoUrl || idea.instagramUrl
       ? {
-          ...allReels[0],
-          title: idea.title,
+          id: idea.id,
+          slug: idea.slug,
+          handle: "@makersark.in",
           tag: idea.tag,
+          duration: "0:45",
+          title: idea.title,
+          likes: "0",
+          comments: "0",
+          views: "Studio Guide",
+          audio: "MakersArk Studio Audio",
           image: idea.image,
           videoUrl: idea.videoUrl,
           instagramUrl: idea.instagramUrl,
+          description: idea.description ?? "",
+          steps: idea.steps ?? [],
+          featuredProductSlug: idea.featuredProductSlug ?? "",
+          requiredProductSlugs: idea.requiredProductSlugs ?? [],
         }
-      : allReels.find(
-          (r) =>
-            r.featuredProductSlug === idea.featuredProductSlug ||
-            r.tag.toLowerCase() === idea.tag.toLowerCase()
-        ) ?? allReels[0]
+      : matchedTutorial
     : undefined;
 
   const instagramHref =

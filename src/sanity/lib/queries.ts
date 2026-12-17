@@ -124,6 +124,50 @@ export async function getIdeaBySlugFromSanity(
   return all.find((i) => i.slug === slug);
 }
 
+export interface TutorialReelItem extends ReelItem {
+  requiredProductSlugs: string[];
+  linkedIdeaSlugs: string[];
+}
+
+export async function getTutorials(): Promise<TutorialReelItem[]> {
+  if (!supabase) return [];
+  try {
+    const { data, error } = await supabase
+      .from("cms_tutorials")
+      .select("*")
+      .order("id", { ascending: false });
+    if (error || !data) return [];
+    return data.map((d) => ({
+      id: d.id as number,
+      slug: d.slug as string,
+      handle: (d.handle as string) || "@makersark.in",
+      tag: (d.tag as string) || "Tutorial",
+      duration: (d.duration as string) || "0:45",
+      title: d.title as string,
+      likes: "0",
+      comments: "0",
+      views: "Studio Guide",
+      audio: "MakersArk Studio Audio",
+      image: (d.image as string) || "/hero/hero-bg-1.jpg",
+      videoUrl: (d.video_url as string | null) ?? undefined,
+      instagramUrl: (d.instagram_url as string | null) ?? undefined,
+      description: (d.description as string) || "",
+      steps: Array.isArray(d.steps) ? (d.steps as string[]) : [],
+      featuredProductSlug: Array.isArray(d.required_product_slugs)
+        ? ((d.required_product_slugs[0] as string) || "")
+        : "",
+      requiredProductSlugs: Array.isArray(d.required_product_slugs)
+        ? (d.required_product_slugs as string[])
+        : [],
+      linkedIdeaSlugs: Array.isArray(d.linked_idea_slugs)
+        ? (d.linked_idea_slugs as string[])
+        : [],
+    }));
+  } catch {
+    return [];
+  }
+}
+
 export async function getReelBySlugFromSanity(
   slug: string
 ): Promise<ReelItem | undefined> {

@@ -38,6 +38,7 @@ export default function ProductReviewsSection({
   const [loading, setLoading] = useState(true);
 
   const [isSignedIn, setIsSignedIn] = useState(false);
+  const [canReview, setCanReview] = useState(false);
   const [showForm, setShowForm] = useState(false);
 
   const [rating, setRating] = useState(5);
@@ -56,19 +57,30 @@ export default function ProductReviewsSection({
 
   const loadReviews = useCallback(async () => {
     try {
+      let headers: HeadersInit | undefined;
+      if (supabase) {
+        const { data: sessionData } = await supabase.auth.getSession();
+        const token = sessionData.session?.access_token;
+        if (token) {
+          headers = { Authorization: `Bearer ${token}` };
+        }
+      }
       const res = await fetch(`/api/reviews?productId=${productId}`, {
         cache: "no-store",
+        headers,
       });
       const data = (await res.json()) as {
         ok?: boolean;
         reviews?: ProductReview[];
         averageRating?: number;
         totalCount?: number;
+        canReview?: boolean;
       };
       if (data.ok) {
         setReviews(data.reviews ?? []);
         setAverageRating(data.averageRating ?? 0);
         setTotalCount(data.totalCount ?? 0);
+        setCanReview(Boolean(data.canReview));
       }
     } catch {
       // Keep graceful empty state
@@ -86,7 +98,10 @@ export default function ProductReviewsSection({
     const syncAuth = async () => {
       if (!supabase) return;
       const { data } = await supabase.auth.getUser();
-      if (active) setIsSignedIn(Boolean(data.user));
+      if (active) {
+        setIsSignedIn(Boolean(data.user));
+        void loadReviews();
+      }
     };
     void syncAuth();
     window.addEventListener("gcollection_auth_change", syncAuth);
@@ -94,7 +109,7 @@ export default function ProductReviewsSection({
       active = false;
       window.removeEventListener("gcollection_auth_change", syncAuth);
     };
-  }, []);
+  }, [loadReviews]);
 
   const allCraftPhotos = useMemo(
     () =>
@@ -138,6 +153,7 @@ export default function ProductReviewsSection({
 
       const form = new FormData();
       form.append("file", file);
+      form.append("productId", String(productId));
       const res = await fetch("/api/reviews/upload", {
         method: "POST",
         headers: { Authorization: `Bearer ${token}` },
@@ -263,20 +279,27 @@ export default function ProductReviewsSection({
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={handleOpenForm}
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#3B2418] hover:bg-[#8EC5FF] text-white hover:text-[#3B2418] text-xs font-extrabold uppercase tracking-wider transition-colors cursor-pointer"
-        >
-          <Camera className="w-3.5 h-3.5" />
-          <span>
-            {showForm
-              ? "Close Form"
-              : isSignedIn
-                ? "Write a Review"
-                : "Sign In to Review"}
+        {isSignedIn && !canReview ? (
+          <span className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#F2E8DA] border border-[#3B2418]/15 text-[#3B2418] text-[11px] font-extrabold uppercase tracking-wider">
+            <CheckCircle2 className="w-3.5 h-3.5 text-[#2B7EA8]" />
+            <span>Verified Buyers Only</span>
           </span>
-        </button>
+        ) : (
+          <button
+            type="button"
+            onClick={handleOpenForm}
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#3B2418] hover:bg-[#8EC5FF] text-white hover:text-[#3B2418] text-xs font-extrabold uppercase tracking-wider transition-colors cursor-pointer"
+          >
+            <Camera className="w-3.5 h-3.5" />
+            <span>
+              {showForm
+                ? "Close Form"
+                : isSignedIn
+                  ? "Write a Review"
+                  : "Sign In to Review"}
+            </span>
+          </button>
+        )}
       </div>
 
       {feedback && (
